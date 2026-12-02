@@ -17,7 +17,6 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.ColorInt
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -42,13 +41,13 @@ import com.meshconnect.link.utils.getOnLoadedScript
 import com.meshconnect.link.utils.getParcelable
 import com.meshconnect.link.utils.getThemeName
 import com.meshconnect.link.utils.intent
-import com.meshconnect.link.utils.isDarkColor
 import com.meshconnect.link.utils.isSystemThemeDark
 import com.meshconnect.link.utils.isUrlWhitelisted
 import com.meshconnect.link.utils.observeEvent
 import com.meshconnect.link.utils.openTrueAuth
 import com.meshconnect.link.utils.origin
 import com.meshconnect.link.utils.showToast
+import com.meshconnect.link.utils.systemBarColor
 import com.meshconnect.link.utils.viewBinding
 import com.meshconnect.link.utils.viewModel
 import com.meshconnect.link.utils.windowInsetsController
@@ -110,10 +109,10 @@ internal class LinkActivity : AppCompatActivity() {
                     fiatCurrency = intent.getStringExtra(FIAT_CURRENCY),
                 )
             buildLinkURL(decodeToken(intent.getStringExtra(TOKEN)), options, isSystemThemeDark())
-        }.onSuccess { (url, _, backgroundColor) ->
+        }.onSuccess { (url, isDarkTheme) ->
             setContentView(binding.root)
 
-            applyTheme(backgroundColor)
+            applyTheme(isDarkTheme)
 
             binding.back.setOnClickListener { onBack() }
             binding.close.setOnClickListener { showCloseDialog() }
@@ -133,10 +132,8 @@ internal class LinkActivity : AppCompatActivity() {
 
     // Called once, before Link loads. Like the page, the bars don't follow a device switch
     // while Link is open. Link runs in its own activity, so the host's bars come back on close.
-    private fun applyTheme(
-        @ColorInt color: Int,
-    ) {
-        // Icons follow the color, not the theme: a client's page color can be light on a dark theme.
+    private fun applyTheme(isDarkTheme: Boolean) {
+        val color = systemBarColor(isDarkTheme)
         findViewById<ViewGroup>(android.R.id.content).setBackgroundColor(color)
 
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
@@ -144,8 +141,8 @@ internal class LinkActivity : AppCompatActivity() {
         window.navigationBarColor = color
 
         windowInsetsController {
-            isAppearanceLightNavigationBars = !isDarkColor(color)
-            isAppearanceLightStatusBars = !isDarkColor(color)
+            isAppearanceLightNavigationBars = !isDarkTheme
+            isAppearanceLightStatusBars = !isDarkTheme
         }
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->

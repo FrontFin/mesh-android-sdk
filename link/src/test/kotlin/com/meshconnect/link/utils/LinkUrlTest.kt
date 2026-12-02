@@ -70,12 +70,10 @@ class LinkUrlTest {
 
         result.url.toString() shouldBeEqualTo "$sessionLink&th=dark&platform=android"
         result.isDarkTheme shouldBeEqualTo true
-        result.backgroundColor shouldBeEqualTo 0xFF1C1C1C.toInt()
 
         val legacy = build(legacyLink, isSystemThemeDark = true)
         legacy.url.toString() shouldBeEqualTo "$legacyLink&platform=android"
         legacy.isDarkTheme shouldBeEqualTo false
-        legacy.backgroundColor shouldBeEqualTo 0xFFFBFBFB.toInt()
     }
 
     @Test
@@ -123,13 +121,6 @@ class LinkUrlTest {
     @Test
     fun `buildLinkURL should not send a theme it does not know`() {
         urlOf(sessionLink, "blue") shouldBeEqualTo "$sessionLink&platform=android"
-    }
-
-    @Test
-    fun `buildLinkURL should return the page color from the token`() {
-        val url = sessionUrl("""{"v":1,"c":"client","bgl":"#112233","bgd":"#445566"}""")
-        build(url, theme = THEME_DARK).backgroundColor shouldBeEqualTo 0xFF445566.toInt()
-        build(url, theme = THEME_LIGHT, isSystemThemeDark = true).backgroundColor shouldBeEqualTo 0xFF112233.toInt()
     }
 
     @Test

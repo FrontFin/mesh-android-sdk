@@ -35,11 +35,6 @@ class ThemeTest {
         isSystemDark: Boolean,
     ) = appearance(url, isSystemDark).isDarkTheme
 
-    private fun background(
-        url: String,
-        isSystemDark: Boolean,
-    ) = appearance(url, isSystemDark).backgroundColor
-
     private fun session(extra: String = "") = sessionUrl("{$client}", extra)
 
     private fun sessionWith(
@@ -179,66 +174,11 @@ class ThemeTest {
         appearance(session(), true, appTheme = THEME_SYSTEM).themeToWrite.shouldBeNull()
     }
 
-    // --- background color ---
+    // --- bar color ---
 
     @Test
-    fun `background should be the page bgd on a dark theme and bgl on a light theme, from the token`() {
-        val url = { th: String -> sessionWith(""""bgl":"#112233","bgd":"#445566"""", "&th=$th") }
-        background(url("dark"), false) shouldBeEqualTo 0xFF445566.toInt()
-        background(url("light"), true) shouldBeEqualTo 0xFF112233.toInt()
-    }
-
-    @Test
-    fun `background should come from link_style on a legacy link`() {
-        val url = { th: String -> legacyUrl("""{"bgl":"#112233","bgd":"#445566"}""", "&th=$th") }
-        background(url("dark"), false) shouldBeEqualTo 0xFF445566.toInt()
-        background(url("light"), true) shouldBeEqualTo 0xFF112233.toInt()
-    }
-
-    @Test
-    fun `background should expand a short hex and drop the alpha`() {
-        fun color(bgd: String) = background(sessionWith(""""bgd":"$bgd"""", "&th=dark"), false)
-        color("#abc") shouldBeEqualTo 0xFFAABBCC.toInt()
-        color("#abcd") shouldBeEqualTo 0xFFAABBCC.toInt()
-        color("#11223344") shouldBeEqualTo 0xFF112233.toInt()
-        color("#ABCDEF") shouldBeEqualTo 0xFFABCDEF.toInt()
-    }
-
-    @Test
-    fun `background should fall back when the color is missing or invalid`() {
-        val invalid = listOf("\"red\"", "\"rgb(1,2,3)\"", "\"#12\"", "\"#12345\"", "\"#ggg\"", "\"\"", "123", "null")
-        for (bad in invalid) {
-            background(sessionWith(""""bgd":$bad""", "&th=dark"), false) shouldBeEqualTo 0xFF1C1C1C.toInt()
-        }
-    }
-
-    @Test
-    fun `background should fall back for each theme on its own`() {
-        val onlyLight = sessionWith(""""bgl":"#123456"""")
-        background("$onlyLight&th=dark", false) shouldBeEqualTo 0xFF1C1C1C.toInt()
-        background("$onlyLight&th=light", true) shouldBeEqualTo 0xFF123456.toInt()
-    }
-
-    @Test
-    fun `background should use the pair of the Link version`() {
-        background(session("&th=light"), true) shouldBeEqualTo 0xFFF9F9F9.toInt()
-        background(legacyUrl(), false) shouldBeEqualTo 0xFF0E0D0D.toInt()
-        background(legacyUrl("""{"th":"light"}"""), true) shouldBeEqualTo 0xFFFBFBFB.toInt()
-    }
-
-    // --- isDarkColor ---
-
-    @Test
-    fun `isDarkColor should tell dark colors from light ones`() {
-        isDarkColor(0xFF1C1C1C.toInt()) shouldBeEqualTo true
-        isDarkColor(0xFF0E0D0D.toInt()) shouldBeEqualTo true
-        isDarkColor(0xFF000000.toInt()) shouldBeEqualTo true
-        isDarkColor(0xFFF9F9F9.toInt()) shouldBeEqualTo false
-        isDarkColor(0xFFFFFFFF.toInt()) shouldBeEqualTo false
-        // a client's light page color on a dark theme
-        isDarkColor(0xFFEEEEEE.toInt()) shouldBeEqualTo false
-        // a mid green: black icons have the better contrast (8.1 against 2.6)
-        isDarkColor(0xFF00BB00.toInt()) shouldBeEqualTo false
-        isDarkColor(0xFF1A2440.toInt()) shouldBeEqualTo true
+    fun `systemBarColor should be one dark and one light color`() {
+        systemBarColor(true) shouldBeEqualTo 0xFF1C1C1C.toInt()
+        systemBarColor(false) shouldBeEqualTo 0xFFF9F9F9.toInt()
     }
 }
