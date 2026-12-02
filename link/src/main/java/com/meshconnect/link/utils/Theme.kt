@@ -83,13 +83,23 @@ private fun resolveChoice(
     if (sessionToken != null) {
         toFixedTheme(urlTheme) ?: toSessionTheme(sessionToken.opt("th")) ?: DEVICE
     } else {
-        val explicit = urlTheme.takeUnless { it.isNullOrEmpty() } ?: (linkStyle?.opt("th") as? String)
+        // Like link-v2's `th || link_style.th`: an empty `th` falls back, and any JS-truthy
+        // link_style value counts, so a non-string like 1 reads as light.
+        val explicit: Any? = urlTheme.takeUnless { it.isNullOrEmpty() } ?: truthy(linkStyle?.opt("th"))
         when {
-            explicit.isNullOrEmpty() -> THEME_DEFAULT
+            explicit == null -> THEME_DEFAULT
             explicit == THEME_DARK -> THEME_DARK
             explicit == THEME_SYSTEM -> DEVICE
             else -> THEME_LIGHT
         }
+    }
+
+/** [value] when JavaScript would read it as true, null otherwise (missing, null, "", 0, false). */
+private fun truthy(value: Any?): Any? =
+    when (value) {
+        null, JSONObject.NULL, "", false -> null
+        is Number -> value.takeUnless { it.toDouble() == 0.0 }
+        else -> value
     }
 
 /** `light` and `dark` as they are, null for anything else (`system` included). */

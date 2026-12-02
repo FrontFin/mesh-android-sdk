@@ -146,6 +146,15 @@ class ThemeTest {
     }
 
     @Test
+    fun `legacy link should read a non-string link_style theme like JavaScript`() {
+        isDark(legacyUrl("""{"th":1}"""), true) shouldBeEqualTo false
+        isDark(legacyUrl("""{"th":true}"""), true) shouldBeEqualTo false
+        isDark(legacyUrl("""{"th":0}"""), false) shouldBeEqualTo true
+        isDark(legacyUrl("""{"th":false}"""), false) shouldBeEqualTo true
+        isDark(legacyUrl("""{"th":null}"""), false) shouldBeEqualTo true
+    }
+
+    @Test
     fun `legacy link should read a link_style with a stripped padding or a plus read as a space`() {
         // Base64 of {"th":"light","x":"?>"} has a '+'.
         val withPlus = "eyJ0aCI6ImxpZ2h0IiwieCI6Ij8+In0="
