@@ -18,6 +18,8 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
+import androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isGone
@@ -99,17 +101,24 @@ internal class LinkActivity : AppCompatActivity() {
     private val viewModel by viewModel<LinkViewModel>(LinkViewModel.Factory())
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val link =
+            runCatching {
+                val options =
+                    LinkUrlOptions(
+                        theme = intent.getStringExtra(THEME),
+                        language = intent.getStringExtra(LANGUAGE),
+                        fiatCurrency = intent.getStringExtra(FIAT_CURRENCY),
+                    )
+                buildLinkURL(decodeToken(intent.getStringExtra(TOKEN)), options, isSystemThemeDark())
+            }
+        // Set before super.onCreate, so the activity starts in Link's theme with no recreate: the
+        // dialogs and the WebView's prefers-color-scheme then match the bars.
+        link.onSuccess { (_, isDarkTheme) ->
+            delegate.localNightMode = if (isDarkTheme) MODE_NIGHT_YES else MODE_NIGHT_NO
+        }
         super.onCreate(savedInstanceState)
 
-        runCatching {
-            val options =
-                LinkUrlOptions(
-                    theme = intent.getStringExtra(THEME),
-                    language = intent.getStringExtra(LANGUAGE),
-                    fiatCurrency = intent.getStringExtra(FIAT_CURRENCY),
-                )
-            buildLinkURL(decodeToken(intent.getStringExtra(TOKEN)), options, isSystemThemeDark())
-        }.onSuccess { (url, isDarkTheme) ->
+        link.onSuccess { (url, isDarkTheme) ->
             setContentView(binding.root)
 
             applyTheme(isDarkTheme)

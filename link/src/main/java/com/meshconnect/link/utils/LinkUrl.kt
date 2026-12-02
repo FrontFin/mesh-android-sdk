@@ -21,10 +21,10 @@ internal data class LinkUrl(
 /**
  * Builds the Link URL in one pass, the same way as the other mobile SDKs: the params the app set
  * (`th`, `lng`, `fiatCur`, plus `platform`) replace any already in the token URL, and the rest of
- * the URL stays byte for byte. `th` is written when the app sets a theme (`system` is sent as
- * `system`, so Link decides), and, on a legacy link, when the device decides: then the resolved
- * theme is written, so Link and the bars read the device the same way. Also returns the theme Link
- * opens with; see [resolveLinkAppearance].
+ * the URL stays byte for byte. `th` is written when the app sets a theme, and when the device decides
+ * the theme the resolved `light` or `dark` is written, so Link and the bars read the device the same
+ * way. `system` is sent as `system` only when a fixed token theme wins anyway. Also returns the theme
+ * Link opens with; see [resolveLinkAppearance].
  */
 internal fun buildLinkURL(
     linkUrl: String,

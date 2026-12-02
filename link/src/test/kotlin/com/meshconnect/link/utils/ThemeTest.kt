@@ -133,9 +133,16 @@ class ThemeTest {
     fun `legacy link should then use link_style th, with system read from the device`() {
         isDark(legacyUrl("""{"th":"light"}"""), true) shouldBeEqualTo false
         isDark(legacyUrl("""{"th":"dark"}"""), false) shouldBeEqualTo true
-        isDark(legacyUrl("""{"th":"light"}""", "&th=blue"), true) shouldBeEqualTo false
         isDark(legacyUrl("""{"th":"system"}"""), false) shouldBeEqualTo false
         isDark(legacyUrl("""{"th":"system"}"""), true) shouldBeEqualTo true
+        isDark(legacyUrl("""{"th":"light"}""", "&th="), true) shouldBeEqualTo false
+    }
+
+    @Test
+    fun `legacy link should read an unknown value as light and not read link_style after a non-empty th`() {
+        isDark(legacyUrl("""{"th":"dark"}""", "&th=blue"), true) shouldBeEqualTo false
+        isDark(legacyUrl(extra = "&th=blue"), true) shouldBeEqualTo false
+        isDark(legacyUrl("""{"th":"blue"}"""), true) shouldBeEqualTo false
     }
 
     @Test
@@ -160,18 +167,19 @@ class ThemeTest {
     // --- theme to write ---
 
     @Test
-    fun `themeToWrite should be the device theme on a legacy link the device decides`() {
+    fun `themeToWrite should be the device theme on any link the device decides`() {
         appearance(legacyUrl("""{"th":"system"}"""), true).themeToWrite shouldBeEqualTo THEME_DARK
         appearance(legacyUrl(), true, appTheme = THEME_SYSTEM).themeToWrite shouldBeEqualTo THEME_DARK
         appearance(legacyUrl(extra = "&th=system"), false).themeToWrite shouldBeEqualTo THEME_LIGHT
+        appearance(session(), true).themeToWrite shouldBeEqualTo THEME_DARK
+        appearance(session(), false, appTheme = THEME_SYSTEM).themeToWrite shouldBeEqualTo THEME_LIGHT
     }
 
     @Test
-    fun `themeToWrite should be null when the device does not decide or the link has a session token`() {
+    fun `themeToWrite should be null when the device does not decide`() {
         appearance(legacyUrl(), true).themeToWrite.shouldBeNull()
         appearance(legacyUrl("""{"th":"light"}"""), true).themeToWrite.shouldBeNull()
-        appearance(session(), true).themeToWrite.shouldBeNull()
-        appearance(session(), true, appTheme = THEME_SYSTEM).themeToWrite.shouldBeNull()
+        appearance(sessionWith(""""th":"LINK_THEME_LIGHT""""), true, appTheme = THEME_SYSTEM).themeToWrite.shouldBeNull()
     }
 
     // --- bar color ---

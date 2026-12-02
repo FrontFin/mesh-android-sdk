@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- DayNight, so the WebView's prefers-color-scheme follows the same device mode the system
-         bars are colored from (see resolveLinkAppearance). -->
+    <!-- DayNight, so LinkActivity can set its night mode to Link's theme: the dialogs and the
+         WebView's prefers-color-scheme then match the bars. -->
     <style name="MeshLink.Theme" parent="Theme.MaterialComponents.DayNight">
         <item name="colorPrimary">@color/meshBlue40</item>
         <item name="materialAlertDialogTheme">@style/MeshLink.MaterialAlertDialog</item>

@@ -91,9 +91,11 @@ class LinkUrlTest {
     }
 
     @Test
-    fun `buildLinkURL should write light or dark on a legacy link the device decides`() {
+    fun `buildLinkURL should write light or dark when the device decides`() {
         val systemStyle = legacyUrl("""{"th":"system"}""")
-        val cases = listOf(legacyLink to THEME_SYSTEM, systemStyle to null, "$legacyLink&th=system" to null)
+        val noTokenTheme = sessionUrl("""{"v":1,"c":"client"}""", "&x=1")
+        val cases =
+            listOf(legacyLink to THEME_SYSTEM, systemStyle to null, "$legacyLink&th=system" to null, noTokenTheme to THEME_SYSTEM)
         for ((link, appTheme) in cases) {
             build(link, theme = appTheme, isSystemThemeDark = true).isDarkTheme shouldBeEqualTo true
             urlOf(link, appTheme, isSystemThemeDark = true) shouldContain "&th=dark&"
@@ -108,7 +110,7 @@ class LinkUrlTest {
     }
 
     @Test
-    fun `buildLinkURL should keep system as system on a link with a session token`() {
+    fun `buildLinkURL should keep system as system when a fixed token theme wins`() {
         urlOf(sessionLink, THEME_SYSTEM, isSystemThemeDark = true) shouldContain "&th=system&"
         urlOf(sessionLink, isSystemThemeDark = true) shouldBeEqualTo "$sessionLink&platform=android"
     }
@@ -162,6 +164,6 @@ class LinkUrlTest {
         val result = build("https://a.com/?th=%zz")
 
         result.url.toString() shouldBeEqualTo "https://a.com/?th=%zz&platform=android"
-        result.isDarkTheme shouldBeEqualTo true
+        result.isDarkTheme shouldBeEqualTo false
     }
 }
