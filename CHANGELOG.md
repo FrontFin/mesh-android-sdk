@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.4.11
+
+### Fixed
+- The status bar, navigation bar and background now match Link's theme.
+- `theme`, `language` and `displayFiatCurrency` now replace the values already in the link token.
+
 ## 3.4.10
 
 ### Security
