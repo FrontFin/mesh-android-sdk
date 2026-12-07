@@ -354,7 +354,7 @@ internal class LinkActivity : AppCompatActivity() {
             val allowInWebView =
                 when {
                     disableWhiteList -> url.scheme.equals("https", ignoreCase = true)
-                    else -> isUrlWhitelisted(url.toString(), url.host.orEmpty())
+                    else -> isUrlWhitelisted(url)
                 }
             if (!allowInWebView && request?.isForMainFrame == true) {
                 // Not something we render ourselves (an exchange/OAuth page) -
