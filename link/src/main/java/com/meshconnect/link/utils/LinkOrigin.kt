@@ -7,3 +7,5 @@ internal fun URL.origin(): String {
     val origin = "${protocol.lowercase()}://${host.lowercase()}"
     return if (port == -1) origin else "$origin:$port"
 }
+
+internal fun isHttpsScheme(scheme: String?): Boolean = scheme.equals("https", ignoreCase = true)

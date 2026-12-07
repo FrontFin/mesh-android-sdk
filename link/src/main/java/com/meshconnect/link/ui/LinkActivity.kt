@@ -42,6 +42,7 @@ import com.meshconnect.link.utils.getParcelable
 import com.meshconnect.link.utils.getThemeFromUrl
 import com.meshconnect.link.utils.getThemeName
 import com.meshconnect.link.utils.intent
+import com.meshconnect.link.utils.isHttpsScheme
 import com.meshconnect.link.utils.isSystemThemeDark
 import com.meshconnect.link.utils.isUrlWhitelisted
 import com.meshconnect.link.utils.observeEvent
@@ -353,7 +354,7 @@ internal class LinkActivity : AppCompatActivity() {
             val url = request?.url ?: return true
             val allowInWebView =
                 when {
-                    disableWhiteList -> url.scheme.equals("https", ignoreCase = true)
+                    disableWhiteList -> isHttpsScheme(url.scheme)
                     else -> isUrlWhitelisted(url)
                 }
             if (!allowInWebView && request?.isForMainFrame == true) {

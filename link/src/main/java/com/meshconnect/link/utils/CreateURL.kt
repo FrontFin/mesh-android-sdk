@@ -13,5 +13,8 @@ internal fun createURL(
             builder.append("$key=$value")
         }
     }
-    return URL(builder.toString())
+    val url = URL(builder.toString())
+    // Link must never load over cleartext, so reject any other scheme.
+    check(isHttpsScheme(url.protocol)) { "Link URL must use https" }
+    return url
 }

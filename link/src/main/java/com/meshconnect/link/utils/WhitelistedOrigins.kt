@@ -52,7 +52,7 @@ internal fun isUrlWhitelisted(uri: Uri): Boolean {
 private fun safeHttpsHost(uri: Uri): String? {
     val authority = uri.encodedAuthority
     val isPlainHttps =
-        uri.scheme.equals("https", ignoreCase = true) &&
+        isHttpsScheme(uri.scheme) &&
             authority != null &&
             authority.none { it in "@\\%" } &&
             uri.toString().none { it.isWhitespace() || it.isISOControl() }
