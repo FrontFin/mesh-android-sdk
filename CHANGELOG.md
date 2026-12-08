@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.4.11
+
+### Security
+- The Link WebView now loads only HTTPS pages from the allowed domains. Other pages are not loaded in the WebView. Full pages open in the browser.
+- Allowed domains are now checked on the exact host, so a URL with a user name or password before the host can no longer pass as an allowed domain.
+- Link opens only from an https link token. Any other token ends the flow with an error.
+
 ## 3.4.10
 
 ### Security

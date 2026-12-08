@@ -1,5 +1,8 @@
 package com.meshconnect.link.utils
 
+import android.net.Uri
+import java.util.Locale
+
 internal val whitelistedOrigins =
     listOf(
         ".meshconnect.com",
@@ -30,25 +33,29 @@ internal val whitelistedOriginExceptions =
         "web3.okx.com",
     )
 
-// A bare `url.startsWith(prefix)` treats "https://robinhood.com.evil.com" as a
-// match for "https://robinhood.com" - the string does start with it, nothing
-// requires what follows to actually be a URL boundary. Require the next
-// character (if any) to be one that only ever starts a path, query, fragment,
-// or port, so an attacker-controlled suffix can no longer spoof a whitelisted
-// full-URL entry.
-private fun matchesUrlPrefix(
-    url: String,
-    prefix: String,
-): Boolean {
-    if (!url.startsWith(prefix, ignoreCase = true)) return false
-    val boundary = url.getOrNull(prefix.length)
-    return boundary == null || boundary in "/?#:"
+// Decides only from the parsed Uri, the same object the WebView loads.
+// Only https pages pass. Port is ignored. A user name or password before the
+// host is rejected, so "https://robinhood.com@evil.com" cannot pass.
+// Entries that start with "." match any host that ends with them.
+// Entries that start with "https://" match that exact host only.
+internal fun isUrlWhitelisted(uri: Uri): Boolean {
+    val host = safeHttpsHost(uri) ?: return false
+    return host !in whitelistedOriginExceptions &&
+        whitelistedOrigins.any {
+            if (it.startsWith(".")) host.endsWith(it) else host == it.removePrefix("https://")
+        }
 }
 
-internal fun isUrlWhitelisted(
-    url: String,
-    host: String,
-): Boolean {
-    if (whitelistedOriginExceptions.any { it.equals(host, ignoreCase = true) }) return false
-    return whitelistedOrigins.find { matchesUrlPrefix(url, it) || host.endsWith(it, ignoreCase = true) } != null
+// Returns the lowercase host, or null when the Uri is not a plain https Uri.
+// '%' in the authority or ':' in the host means Android and Chromium may read
+// a different host from the same URL, so those are rejected too.
+private fun safeHttpsHost(uri: Uri): String? {
+    val authority = uri.encodedAuthority
+    val isPlainHttps =
+        isHttpsScheme(uri.scheme) &&
+            authority != null &&
+            authority.none { it in "@\\%" } &&
+            uri.toString().none { it.isWhitespace() || it.isISOControl() }
+    val host = uri.host?.lowercase(Locale.ROOT)
+    return if (isPlainHttps && !host.isNullOrEmpty() && ':' !in host) host else null
 }

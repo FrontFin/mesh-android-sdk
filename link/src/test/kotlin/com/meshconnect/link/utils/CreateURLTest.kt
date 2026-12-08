@@ -1,9 +1,18 @@
 import com.meshconnect.link.utils.createURL
+import com.meshconnect.link.utils.decodeToken
+import com.meshconnect.link.utils.isHttpsScheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.net.MalformedURLException
 import java.net.URL
+import java.util.Base64
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class CreateURLTest {
     @Test
     fun `createURL should return base URL when queryMap is empty`() {
@@ -45,4 +54,49 @@ class CreateURLTest {
     fun `createURL should throw error on malformed url`() {
         createURL("Dx")
     }
+
+    @Test
+    fun `createURL should reject a raw http url`() {
+        assertThrows(IllegalStateException::class.java) {
+            createURL("http://example.com", mapOf("lng" to "en"))
+        }
+    }
+
+    @Test
+    fun `createURL should reject an uppercase HTTP url`() {
+        assertThrows(IllegalStateException::class.java) {
+            createURL("HTTP://example.com")
+        }
+    }
+
+    @Test
+    fun `createURL should reject a non http scheme`() {
+        assertThrows(IllegalStateException::class.java) {
+            createURL("ftp://example.com")
+        }
+    }
+
+    @Test
+    fun `createURL should reject a base64 token that decodes to http`() {
+        val token = base64("http://example.com/b2b-iframe")
+        assertThrows(IllegalStateException::class.java) {
+            createURL(decodeToken(token))
+        }
+    }
+
+    @Test
+    fun `createURL should accept a base64 token that decodes to https`() {
+        val token = base64("https://example.com/b2b-iframe")
+        assertEquals(URL("https://example.com/b2b-iframe"), createURL(decodeToken(token)))
+    }
+
+    @Test
+    fun `isHttpsScheme should accept only https`() {
+        assertEquals(true, isHttpsScheme("https"))
+        assertEquals(true, isHttpsScheme("HTTPS"))
+        assertEquals(false, isHttpsScheme("http"))
+        assertEquals(false, isHttpsScheme(null))
+    }
+
+    private fun base64(text: String): String = Base64.getEncoder().encodeToString(text.toByteArray())
 }

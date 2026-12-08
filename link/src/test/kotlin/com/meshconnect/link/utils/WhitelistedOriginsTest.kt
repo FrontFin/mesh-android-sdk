@@ -1,67 +1,101 @@
 package com.meshconnect.link.utils
 
+import android.net.Uri
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class WhitelistedOriginsTest {
+    private fun allowed(url: String) = isUrlWhitelisted(Uri.parse(url))
+
     @Test
-    fun `verify the origin is whitelisted`() {
-        val website = whitelistedOrigins.firstOrNull { it.startsWith("http") }
-        if (website != null) {
-            assertTrue(isUrlWhitelisted(website, ""))
+    fun `allowed https pages pass`() {
+        val urls =
+            listOf(
+                "https://robinhood.com",
+                "https://robinhood.com/login",
+                "https://robinhood.com?next=/home",
+                "https://robinhood.com:443/login",
+                "HTTPS://ROBINHOOD.COM/login",
+                "https://js.stripe.com/v3/",
+                "https://www.recaptcha.net/recaptcha/api.js",
+                "https://www.google.com/",
+                "https://login.coinbase.com/",
+                "https://web.meshpay.com",
+                "https://Web.MeshConnect.Com",
+                "https://www.okx.com",
+            )
+        urls.forEach { assertTrue("Expected allowed: $it", allowed(it)) }
+    }
+
+    @Test
+    fun `user name or password before the host is rejected`() {
+        val entries = whitelistedOrigins.filter { it.startsWith("https://") }
+        assertTrue(entries.isNotEmpty())
+        entries.forEach {
+            assertFalse("Expected blocked: $it:x@evil.com/", allowed("$it:x@evil.com/"))
+            assertFalse("Expected blocked: $it@evil.com/", allowed("$it@evil.com/"))
         }
-        val domain = whitelistedOrigins.firstOrNull { !it.startsWith("http") }
-        if (domain != null) {
-            assertTrue(isUrlWhitelisted("", "web$domain"))
-        }
-        assertFalse(isUrlWhitelisted("http://", ""))
-        assertFalse(isUrlWhitelisted("https://", ""))
-        assertFalse(isUrlWhitelisted("other://", ""))
-        assertFalse(isUrlWhitelisted("", ".other.com"))
     }
 
     @Test
-    fun `OKX Wallet's connect host is excluded even though it matches the okx-com suffix`() {
-        assertTrue(isUrlWhitelisted("https://www.okx.com", "www.okx.com"))
-        assertFalse(isUrlWhitelisted("https://web3.okx.com/download", "web3.okx.com"))
+    fun `non https pages are rejected`() {
+        assertTrue(allowed("https://www.google.com/"))
+        assertTrue(allowed("https://login.coinbase.com/"))
+        val urls =
+            listOf(
+                "http://www.google.com/",
+                "http://login.coinbase.com/",
+                "http://robinhood.com/",
+                "http://web.meshpay.com/",
+                "wss://www.google.com/",
+                "meshexample://x",
+            )
+        urls.forEach { assertFalse("Expected blocked: $it", allowed(it)) }
     }
 
     @Test
-    fun `OKX Wallet exclusion matches regardless of host casing`() {
-        assertFalse(isUrlWhitelisted("https://WEB3.okx.com/download", "WEB3.okx.com"))
-        assertFalse(isUrlWhitelisted("https://Web3.Okx.Com/download", "Web3.Okx.Com"))
+    fun `lookalike hosts are rejected`() {
+        val urls =
+            listOf(
+                "https://robinhood.com.evil.com/phishing",
+                "https://robinhood.comevil.com/",
+                "https://evilmeshpay.com/",
+                "https://meshpay.com.evil.com",
+                "https://evil.com/?u=https://robinhood.com",
+                "https://evil.com\\@robinhood.com/",
+            )
+        urls.forEach { assertFalse("Expected blocked: $it", allowed(it)) }
     }
 
     @Test
-    fun `a full-URL whitelist entry cannot be spoofed by an attacker-controlled suffix`() {
-        assertFalse(isUrlWhitelisted("https://robinhood.com.evil.com/phishing", "robinhood.com.evil.com"))
-        assertFalse(isUrlWhitelisted("https://robinhood.comevil.com/phishing", "robinhood.comevil.com"))
+    fun `odd input is rejected`() {
+        val urls =
+            listOf(
+                "https://",
+                "https:///path",
+                "https://www.google.com @evil.com/",
+                "https://www.google.com/a b",
+                "https://evil.com%2F.google.com/",
+                "https://evil.com:.google.com/",
+            )
+        urls.forEach { assertFalse("Expected blocked: $it", allowed(it)) }
     }
 
     @Test
-    fun `a full-URL whitelist entry still matches its real path, query, and exact form`() {
-        assertTrue(isUrlWhitelisted("https://robinhood.com", "robinhood.com"))
-        assertTrue(isUrlWhitelisted("https://robinhood.com/login", "robinhood.com"))
-        assertTrue(isUrlWhitelisted("https://robinhood.com?next=/home", "robinhood.com"))
-    }
-
-    @Test
-    fun `a legitimately whitelisted domain still matches regardless of host casing`() {
-        assertTrue(isUrlWhitelisted("", "WWW.OKX.COM"))
-        assertTrue(isUrlWhitelisted("", "Web.MeshConnect.Com"))
-    }
-
-    @Test
-    fun `a full-URL whitelist entry still matches regardless of scheme-host casing`() {
-        assertTrue(isUrlWhitelisted("HTTPS://ROBINHOOD.COM/login", "ROBINHOOD.COM"))
-        assertTrue(isUrlWhitelisted("Https://Robinhood.Com", "Robinhood.Com"))
-    }
-
-    @Test
-    fun `meshpay-com subdomains are whitelisted`() {
-        assertTrue(isUrlWhitelisted("https://web.meshpay.com", "web.meshpay.com"))
-        assertTrue(isUrlWhitelisted("", "Web.MeshPay.Com"))
-        assertFalse(isUrlWhitelisted("https://meshpay.com.evil.com", "meshpay.com.evil.com"))
+    fun `OKX Wallet host is excluded even though it matches the okx-com suffix`() {
+        assertTrue(allowed("https://www.okx.com"))
+        val urls =
+            listOf(
+                "https://web3.okx.com/download",
+                "https://WEB3.okx.com/download",
+                "https://Web3.Okx.Com/download",
+            )
+        urls.forEach { assertFalse("Expected blocked: $it", allowed(it)) }
     }
 }
