@@ -97,7 +97,8 @@ internal class LinkActivity : AppCompatActivity() {
             // Only an Intent from getLinkIntent in this process has a valid key. A
             // recreated activity (after process death) has none either, and its
             // single-use token would be spent anyway.
-            val config = checkNotNull(LinkSession.take(intent.getStringExtra(SESSION_KEY))) { "Link session not found" }
+            val sessionKey = intent.getStringExtra(SESSION_KEY)
+            val config = checkNotNull(LinkSession.take(sessionKey)) { LinkSession.NOT_FOUND }
             this.config = config
             val link = decodeToken(config.token)
             val language = resolveLanguage(config.language)

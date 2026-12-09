@@ -182,6 +182,6 @@ class LinkActivityLinkUrlTest {
     }
 
     private companion object {
-        const val SESSION_NOT_FOUND = "Link session not found"
+        const val SESSION_NOT_FOUND = LinkSession.NOT_FOUND
     }
 }

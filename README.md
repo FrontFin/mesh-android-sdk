@@ -46,7 +46,7 @@ val configuration = LinkConfiguration(
 
 The link token must resolve to an `https` URL on `meshconnect.com` or `meshpay.com` (or a subdomain), which is what Mesh issues. Any other URL is refused and the launch returns `LinkExit`. This also applies to debug builds: local and tunnel hosts such as `localhost` or `*.localcan.dev` are not accepted.
 
-Start Link only through `LaunchLink` (or `LinkActivity.getLinkIntent`). The configuration stays in memory and the Intent carries a one-time key, so an Intent built any other way, or one restored after the app's process was killed, ends the launch with `LinkExit`.
+Start Link only through `LaunchLink` (or `LinkActivity.getLinkIntent`). The configuration stays in memory and the Intent carries a one-time key, so an Intent built any other way, or one restored after the app's process was killed, ends the launch with `LinkExit` (see [`LinkExit`](#linkexit)).
 
 #### Additional parameters (optional)
 
@@ -102,7 +102,12 @@ private fun onLinkSuccess(result: LinkSuccess) {
 
 #### `LinkExit`
 
-Returned when a user exits Link without completing the flow, or when an error occurs:
+Returned when a user exits Link without completing the flow, or when an error occurs.
+
+If Android kills your app's process while Link is open, Link can't be resumed: the link
+token is single-use. When your app comes back, the launch ends with
+`LinkExit(errorMessage = "Link session not found")`. Fetch a new link token from your
+backend and launch Link again if the user still needs it.
 
 ```kotlin
 private fun onLinkExit(result: LinkExit) {

@@ -14,6 +14,14 @@ import java.util.concurrent.ConcurrentHashMap
  * saved state, so it is gone after process death, as is the single-use token.
  */
 internal object LinkSession {
+    /**
+     * [LinkExit.errorMessage] when [LinkActivity] has no configuration: the
+     * Intent was not built by [LinkActivity.getLinkIntent], or the app's process
+     * was killed while Link was open. The host should launch again with a new
+     * link token.
+     */
+    const val NOT_FOUND = "Link session not found"
+
     private const val KEY_BYTES = 16
 
     private val random = SecureRandom()
