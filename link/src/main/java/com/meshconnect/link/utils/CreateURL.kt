@@ -1,6 +1,7 @@
 package com.meshconnect.link.utils
 
 import java.net.URL
+import java.net.URLEncoder
 
 internal fun createURL(
     source: String,
@@ -10,7 +11,8 @@ internal fun createURL(
     queryMap?.forEach { (key, value) ->
         if (key.isNotEmpty() && !value.isNullOrEmpty()) {
             builder.append(if (builder.toString().contains("?")) "&" else "?")
-            builder.append("$key=$value")
+            // Encoded, so a value with `&`, `=` or `#` can't add or override parameters.
+            builder.append("${key.urlEncoded()}=${value.urlEncoded()}")
         }
     }
     val url = URL(builder.toString())
@@ -18,3 +20,6 @@ internal fun createURL(
     check(isHttpsScheme(url.protocol)) { "Link URL must use https" }
     return url
 }
+
+// Encodes a query key or value as UTF-8 (`application/x-www-form-urlencoded`).
+internal fun String.urlEncoded(): String = URLEncoder.encode(this, "UTF-8")

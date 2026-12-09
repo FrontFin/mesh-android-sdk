@@ -33,6 +33,19 @@ class CreateURLTest {
     }
 
     @Test
+    fun `createURL should encode query params so values cannot add parameters`() {
+        val url = createURL("https://example.com/?token=abc", mapOf("fiatCur" to "USD&th=dark#", "th" to "light"))
+        assertEquals(URL("https://example.com/?token=abc&fiatCur=USD%26th%3Ddark%23&th=light"), url)
+    }
+
+    @Test
+    fun `createURL should leave plain Link params unchanged`() {
+        val params = mapOf("lng" to "fr-FR", "fiatCur" to "USD", "th" to "dark", "platform" to "android")
+        val url = createURL("https://example.com", params)
+        assertEquals(URL("https://example.com?lng=fr-FR&fiatCur=USD&th=dark&platform=android"), url)
+    }
+
+    @Test
     fun `createURL should append multiple query params`() {
         val url = createURL("https://example.com", mapOf("a" to "1", "b" to "2"))
         assertEquals(URL("https://example.com?a=1&b=2"), url)
