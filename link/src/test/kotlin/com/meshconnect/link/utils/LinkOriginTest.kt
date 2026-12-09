@@ -2,6 +2,7 @@ package com.meshconnect.link.utils
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.URL
@@ -12,6 +13,14 @@ class LinkOriginTest {
         assertEquals("https://link.meshconnect.com", URL("https://LINK.MeshConnect.com/a?b=c#d").origin())
         assertEquals("https://link.meshpay.com", URL("https://link.meshpay.com/?token=abc").origin())
         assertEquals("http://10.0.2.2:3000", URL("http://10.0.2.2:3000/?token=abc").origin())
+    }
+
+    @Test
+    fun `origin drops the default port, as location origin does`() {
+        assertEquals("https://link.dev.meshpay.com", URL("https://link.dev.meshpay.com:443/x").origin())
+        assertEquals("http://example.com", URL("http://example.com:80/").origin())
+        assertEquals("https://link.meshpay.com:8443", URL("https://link.meshpay.com:8443/").origin())
+        assertEquals("http://example.com:443", URL("http://example.com:443/").origin())
     }
 
     @Test
@@ -108,5 +117,14 @@ class LinkOriginTest {
             "https://myapp.localcan.dev/",
             "https://myapp.local/",
         ).forEach { assertFalse(it, isTrustedLinkUrl(it)) }
+    }
+
+    @Test
+    fun `pageOrigin returns the origin of a trusted Link URL only`() {
+        assertEquals("https://link.meshconnect.com", pageOrigin("https://link.meshconnect.com/x?token=abc"))
+        assertEquals("https://link.dev.meshpay.com", pageOrigin("https://link.dev.meshpay.com:443/x"))
+        assertNull(pageOrigin("https://accounts.google.com/o/oauth2/auth"))
+        assertNull(pageOrigin("about:blank"))
+        assertNull(pageOrigin(null))
     }
 }

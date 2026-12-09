@@ -2,13 +2,23 @@ package com.meshconnect.link.utils
 
 import java.net.URL
 
-// `scheme://host[:port]`, the format WebView origin rules use.
+// `scheme://host[:port]`, the format WebView origin rules and `location.origin`
+// use: lower case, and no port when it is the scheme's default.
 internal fun URL.origin(): String {
     val origin = "${protocol.lowercase()}://${host.lowercase()}"
-    return if (port == -1) origin else "$origin:$port"
+    return if (port == -1 || port == defaultPort) origin else "$origin:$port"
 }
 
 internal fun isHttpsScheme(scheme: String?): Boolean = scheme.equals("https", ignoreCase = true)
+
+/**
+ * Origin of [url] when it is a trusted Link URL (see [isTrustedLinkUrl]), or
+ * `null`. Used to tell whether the WebView's current page is still the Link page.
+ */
+internal fun pageOrigin(url: String?): String? =
+    url
+        ?.takeIf(::isTrustedLinkUrl)
+        ?.let { runCatching { URL(it).origin() }.getOrNull() }
 
 /** Domains that serve Link. The Link URL must be on one of them or a subdomain. */
 private val TRUSTED_LINK_DOMAINS = listOf("meshconnect.com", "meshpay.com")

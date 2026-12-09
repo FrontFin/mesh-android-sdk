@@ -47,6 +47,7 @@ import com.meshconnect.link.utils.isTrustedLinkUrl
 import com.meshconnect.link.utils.isUrlWhitelisted
 import com.meshconnect.link.utils.observeEvent
 import com.meshconnect.link.utils.origin
+import com.meshconnect.link.utils.pageOrigin
 import com.meshconnect.link.utils.resolveLanguage
 import com.meshconnect.link.utils.resolveTheme
 import com.meshconnect.link.utils.showToast
@@ -100,6 +101,9 @@ internal class LinkActivity : AppCompatActivity() {
     private val binding by viewBinding(LinkActivityBinding::inflate)
     private val viewModel by viewModel<LinkViewModel>(LinkViewModel.Factory())
 
+    // Origin of the Link URL from the token, set once it has been validated.
+    private var linkOrigin: String? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -126,6 +130,7 @@ internal class LinkActivity : AppCompatActivity() {
             binding.close.setOnClickListener { showCloseDialog() }
             binding.toolbar.isVisible = false
 
+            linkOrigin = url.origin()
             observeLinkEvent()
             observeThrowable()
             openWebView(url)
@@ -220,12 +225,20 @@ internal class LinkActivity : AppCompatActivity() {
     }
 
     private fun onLinkLoaded() {
-        val script =
-            buildOnLoadedScript(
-                version = BuildConfig.VERSION,
-                rawAccessTokens = intent.getStringExtra(ACCESS_TOKENS),
-            )
-        binding.webView.evaluateJavascript(script, null)
+        val origin = linkOrigin
+        // `loaded` is handled asynchronously, and later still if the activity was
+        // stopped, so the main frame may have left the Link page by now. Skip it
+        // then. The script checks the origin again inside the page, because the
+        // page can still change before the script runs.
+        if (origin != null && pageOrigin(binding.webView.url) == origin) {
+            val script =
+                buildOnLoadedScript(
+                    version = BuildConfig.VERSION,
+                    rawAccessTokens = intent.getStringExtra(ACCESS_TOKENS),
+                    linkOrigin = origin,
+                )
+            binding.webView.evaluateJavascript(script, null)
+        }
     }
 
     override fun finish() {
