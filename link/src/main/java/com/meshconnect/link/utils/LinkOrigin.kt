@@ -20,8 +20,10 @@ internal fun pageOrigin(url: String?): String? =
         ?.takeIf(::isTrustedLinkUrl)
         ?.let { runCatching { URL(it).origin() }.getOrNull() }
 
-/** Domains that serve Link. The Link URL must be on one of them or a subdomain. */
-private val TRUSTED_LINK_DOMAINS = listOf("meshconnect.com", "meshpay.com")
+/**
+ * Domains that serve Link. The Link URL must be on one of them or a subdomain.
+ */
+private val TRUSTED_LINK_DOMAINS = listOf("meshconnect.com", "meshpay.com", "getfront.com")
 
 private const val HTTPS_PREFIX = "https://"
 private const val MAX_PORT = 65535
