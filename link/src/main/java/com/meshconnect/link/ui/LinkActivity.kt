@@ -321,8 +321,24 @@ internal class LinkActivity : AppCompatActivity() {
                 }
             }
         } else {
-            // Old WebViews: the bridge cannot tell who sent a message.
-            webView.addJavascriptInterface(JSBridge(viewModel::onJsonReceived), JSBridge.NAME)
+            // Old WebViews: the interface is on every page and frame, and can't tell
+            // who called it. Calls arrive on a background thread, so check on the main
+            // thread that the main frame is still on the Link page. This stops pages
+            // Link navigates to; iframes inside the Link page can't be told apart here.
+            val bridge = JSBridge { json -> webView.post { onLegacyBridgeMessage(webView, linkOrigin, json) } }
+            webView.addJavascriptInterface(bridge, JSBridge.NAME)
+        }
+    }
+
+    private fun onLegacyBridgeMessage(
+        webView: WebView,
+        linkOrigin: String,
+        json: String,
+    ) {
+        if (pageOrigin(webView.url) == linkOrigin) {
+            viewModel.onJsonReceived(json)
+        } else {
+            Log.w("MeshSDK", "Ignored a bridge message that did not come from the Link page")
         }
     }
 

@@ -105,6 +105,30 @@ class LinkActivityBridgeTest {
         assertTrue(waitUntil { activity.isFinishing })
     }
 
+    @Test
+    fun `old WebViews drop messages once the main frame left the Link page`() {
+        supportFeatures(false)
+        val activity = launch().get()
+        val webView = activity.findViewById<WebView>(R.id.web_view)
+        webView.loadUrl("https://accounts.google.com/o/oauth2/auth")
+
+        (shadowOf(webView).getJavascriptInterface(JSBridge.NAME) as JSBridge).sendNativeMessage(closeMessage)
+
+        assertFalse(waitUntil { activity.isFinishing })
+    }
+
+    @Test
+    fun `old WebViews drop messages from another Mesh page`() {
+        supportFeatures(false)
+        val activity = launch().get()
+        val webView = activity.findViewById<WebView>(R.id.web_view)
+        webView.loadUrl("https://web.meshconnect.com/other")
+
+        (shadowOf(webView).getJavascriptInterface(JSBridge.NAME) as JSBridge).sendNativeMessage(closeMessage)
+
+        assertFalse(waitUntil { activity.isFinishing })
+    }
+
     private fun supportFeatures(supported: Boolean) {
         every { WebViewFeature.isFeatureSupported(any()) } returns supported
     }
