@@ -25,7 +25,6 @@ import androidx.core.view.isVisible
 import androidx.webkit.WebMessageCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
-import com.google.gson.Gson
 import com.meshconnect.link.BuildConfig
 import com.meshconnect.link.R
 import com.meshconnect.link.databinding.LinkActivityBinding
@@ -58,36 +57,20 @@ import java.net.URL
 
 internal class LinkActivity : AppCompatActivity() {
     companion object {
-        private const val TOKEN = "token"
-        private const val ACCESS_TOKENS = "access_tokens"
-        private const val DISABLE_WHITELIST = "disable_whitelist"
+        private const val SESSION_KEY = "link_session"
         private const val DATA = "data"
-        private const val LANGUAGE = "language"
-        private const val FIAT_CURRENCY = "fiat_currency"
-        private const val THEME = "theme"
         private const val MAX_TOAST_MSG_LENGTH = 38
         private const val CBW_HOST = "wallet.coinbase.com"
         private const val CBW_PACKAGE_NAME = "org.toshi"
 
+        /**
+         * The Intent carries only a one-time key: the configuration stays in
+         * memory in [LinkSession], so no other Intent can supply or alter it.
+         */
         fun getLinkIntent(
             activity: Context,
             config: LinkConfiguration,
-        ): Intent {
-            val intent =
-                intent<LinkActivity>(activity)
-                    .putExtra(TOKEN, config.token)
-                    .putExtra(DISABLE_WHITELIST, config.disableDomainWhiteList)
-                    .putExtra(LANGUAGE, config.language)
-                    .putExtra(FIAT_CURRENCY, config.displayFiatCurrency)
-                    .putExtra(THEME, getThemeName(config.theme))
-
-            val accessTokens = config.accessTokens
-
-            if (!accessTokens.isNullOrEmpty()) {
-                intent.putExtra(ACCESS_TOKENS, Gson().toJson(accessTokens))
-            }
-            return intent
-        }
+        ): Intent = intent<LinkActivity>(activity).putExtra(SESSION_KEY, LinkSession.put(config))
 
         fun getLinkResult(data: Intent?): LinkResult {
             return try {
@@ -104,14 +87,22 @@ internal class LinkActivity : AppCompatActivity() {
     // Origin of the Link URL from the token, set once it has been validated.
     private var linkOrigin: String? = null
 
+    // The configuration from getLinkIntent, set once onCreate has taken it.
+    private var config: LinkConfiguration? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         runCatching {
-            val link = decodeToken(intent.getStringExtra(TOKEN))
-            val language = resolveLanguage(intent.getStringExtra(LANGUAGE))
-            val fiatCurrency = intent.getStringExtra(FIAT_CURRENCY)
-            val theme = resolveTheme(intent.getStringExtra(THEME), this::isSystemThemeDark)
+            // Only an Intent from getLinkIntent in this process has a valid key. A
+            // recreated activity (after process death) has none either, and its
+            // single-use token would be spent anyway.
+            val config = checkNotNull(LinkSession.take(intent.getStringExtra(SESSION_KEY))) { "Link session not found" }
+            this.config = config
+            val link = decodeToken(config.token)
+            val language = resolveLanguage(config.language)
+            val fiatCurrency = config.displayFiatCurrency
+            val theme = resolveTheme(getThemeName(config.theme), this::isSystemThemeDark)
             val query = mapOf("lng" to language, "fiatCur" to fiatCurrency, "th" to theme, "platform" to "android")
             val url = createURL(link, query)
             // Check the exact string the WebView loads, whichever token branch built it,
@@ -234,7 +225,7 @@ internal class LinkActivity : AppCompatActivity() {
             val script =
                 buildOnLoadedScript(
                     version = BuildConfig.VERSION,
-                    rawAccessTokens = intent.getStringExtra(ACCESS_TOKENS),
+                    accessTokens = config?.accessTokens,
                     linkOrigin = origin,
                 )
             binding.webView.evaluateJavascript(script, null)
@@ -288,7 +279,7 @@ internal class LinkActivity : AppCompatActivity() {
 
     @SuppressLint("SetJavaScriptEnabled")
     private fun openWebView(url: URL) {
-        val disableWhiteList = intent.getBooleanExtra(DISABLE_WHITELIST, false)
+        val disableWhiteList = config?.disableDomainWhiteList == true
 
         binding.webView.apply {
             settings.javaScriptEnabled = true

@@ -1,9 +1,7 @@
 package com.meshconnect.link.utils
 
 import com.google.gson.Gson
-import com.google.gson.JsonArray
-import com.google.gson.JsonParseException
-import com.google.gson.JsonParser
+import com.meshconnect.link.entity.IntegrationAccessToken
 
 private val gson = Gson()
 
@@ -20,14 +18,14 @@ private val gson = Gson()
  * The check runs in that same document, in the same step as the assignments,
  * so no navigation can come between them.
  *
- * @param rawAccessTokens the `access_tokens` Intent extra, as is. It is set
- * only when it is a JSON array of objects, re-serialized as strict JSON, and
- * left out otherwise: the host app may not have built the Intent itself.
+ * @param accessTokens the integrator's tokens from `LinkConfiguration`. Link
+ * reads `window.accessTokens` as a JSON string, so they are serialized with
+ * Gson and then encoded again as a string literal. Left out when empty.
  * @param linkOrigin the Link page's origin, as `location.origin` reports it.
  */
 internal fun buildOnLoadedScript(
     version: String,
-    rawAccessTokens: String?,
+    accessTokens: List<IntegrationAccessToken>?,
     linkOrigin: String,
 ): String =
     StringBuilder()
@@ -35,17 +33,10 @@ internal fun buildOnLoadedScript(
         .append("window.meshSdkPlatform=${jsString("android")};")
         .append("window.meshSdkVersion=${jsString(version)}")
         .apply {
-            sanitizeAccessTokens(rawAccessTokens)?.let { append(";window.accessTokens=${jsString(it)}") }
+            if (!accessTokens.isNullOrEmpty()) {
+                append(";window.accessTokens=${jsString(gson.toJson(accessTokens))}")
+            }
         }.append("}")
         .toString()
-
-private fun sanitizeAccessTokens(raw: String?): String? {
-    try {
-        val parsed = raw?.let(JsonParser::parseString)
-        return if (parsed is JsonArray && parsed.all { it.isJsonObject }) gson.toJson(parsed) else null
-    } catch (_: JsonParseException) {
-        return null
-    }
-}
 
 private fun jsString(value: String): String = gson.toJson(value)
