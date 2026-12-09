@@ -22,7 +22,6 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
-import androidx.lifecycle.lifecycleScope
 import androidx.webkit.WebMessageCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
@@ -35,9 +34,9 @@ import com.meshconnect.link.entity.LinkEvent
 import com.meshconnect.link.entity.LinkPayload
 import com.meshconnect.link.utils.THEME_DARK
 import com.meshconnect.link.utils.alertDialog
+import com.meshconnect.link.utils.buildOnLoadedScript
 import com.meshconnect.link.utils.createURL
 import com.meshconnect.link.utils.decodeToken
-import com.meshconnect.link.utils.getOnLoadedScript
 import com.meshconnect.link.utils.getParcelable
 import com.meshconnect.link.utils.getThemeFromUrl
 import com.meshconnect.link.utils.getThemeName
@@ -46,7 +45,6 @@ import com.meshconnect.link.utils.isHttpsScheme
 import com.meshconnect.link.utils.isSystemThemeDark
 import com.meshconnect.link.utils.isUrlWhitelisted
 import com.meshconnect.link.utils.observeEvent
-import com.meshconnect.link.utils.openTrueAuth
 import com.meshconnect.link.utils.origin
 import com.meshconnect.link.utils.resolveLanguage
 import com.meshconnect.link.utils.resolveTheme
@@ -206,29 +204,17 @@ internal class LinkActivity : AppCompatActivity() {
                 is LinkEvent.Loaded -> onLinkLoaded()
                 is LinkEvent.Payload -> Unit
                 is LinkEvent.TrueAuth -> {
-                    /** To re-enable the TrueAuth replace with [onTrueAuthEvent] **/
                     showToast(R.string.integration_disabled)
                 }
             }
         }
     }
 
-    @Suppress("UnusedPrivateMember")
-    private fun onTrueAuthEvent(event: LinkEvent.TrueAuth) {
-        openTrueAuth(
-            lifecycleScope = lifecycleScope,
-            webView = binding.webView,
-            webViewContainer = binding.webViewContainer,
-            event = event,
-            onError = { showToast(R.string.not_able_to_perform) },
-        )
-    }
-
     private fun onLinkLoaded() {
         val script =
-            getOnLoadedScript(
+            buildOnLoadedScript(
                 version = BuildConfig.VERSION,
-                accessTokens = intent.getStringExtra(ACCESS_TOKENS),
+                rawAccessTokens = intent.getStringExtra(ACCESS_TOKENS),
             )
         binding.webView.evaluateJavascript(script, null)
     }
