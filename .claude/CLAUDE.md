@@ -178,6 +178,7 @@ Both are `SharedFlow` instances in `link/src/main/java/com/meshconnect/link/Link
 | `link/src/main/java/.../utils/WhitelistedOrigins.kt` | Allowed WebView domains list |
 | `link/src/main/java/.../utils/CreateURL.kt` | Builds link URL from token/config (`lng`, `fiatCur`, `th` params) |
 | `link/src/main/java/.../utils/DecodeToken.kt` | Base64/URL token decoding |
+| `link/src/main/java/.../utils/LinkOrigin.kt` | `isTrustedLinkUrl()` — pins the Link URL to https on Mesh domains; `URL.origin()` for the bridge rule |
 | `link/src/main/java/.../utils/Language.kt` | `systemLanguage` property + `resolveLanguage()` — device locale resolution |
 | `link/src/main/java/.../utils/Theme.kt` | `getThemeName()`, `resolveTheme()`, `getThemeFromUrl()`, `isSystemThemeDark()` |
 | `link/src/main/AndroidManifest.xml` | Permissions, LinkActivity declaration |
@@ -276,7 +277,9 @@ Tests live in `link/src/test/kotlin/com/meshconnect/link/`.
 - `stripe.com`, `recaptcha` (Google)
 - And others for OAuth flows
 
-To allow all domains (e.g. for testing): set `disableDomainWhiteList = true` in `LinkConfiguration`.
+To allow all https domains for navigation (e.g. for testing): set `disableDomainWhiteList = true` in `LinkConfiguration`.
+
+The flag does not apply to the Link URL from the token. `LinkActivity` loads it only when `isTrustedLinkUrl` (`LinkOrigin.kt`) accepts it: https on `meshconnect.com` or `meshpay.com` or a subdomain, with no exception for debug builds, `localhost` or tunnel hosts such as `*.localcan.dev`. Any other URL ends the launch with `LinkExit`.
 
 ---
 
