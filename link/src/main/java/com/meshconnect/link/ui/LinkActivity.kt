@@ -373,7 +373,7 @@ internal class LinkActivity : AppCompatActivity() {
                     disableWhiteList -> isHttpsScheme(url.scheme)
                     else -> isUrlWhitelisted(url)
                 }
-            if (!allowInWebView && request?.isForMainFrame == true) {
+            if (!allowInWebView && request.isForMainFrame) {
                 // Not something we render ourselves (an exchange/OAuth page) -
                 // hand it to Android like any wallet deep link, instead of
                 // silently dropping it. Custom schemes (wallet://) never match
