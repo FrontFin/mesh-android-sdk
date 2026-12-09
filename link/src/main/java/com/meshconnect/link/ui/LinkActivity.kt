@@ -43,6 +43,7 @@ import com.meshconnect.link.utils.getThemeName
 import com.meshconnect.link.utils.intent
 import com.meshconnect.link.utils.isHttpsScheme
 import com.meshconnect.link.utils.isSystemThemeDark
+import com.meshconnect.link.utils.isTrustedLinkUrl
 import com.meshconnect.link.utils.isUrlWhitelisted
 import com.meshconnect.link.utils.observeEvent
 import com.meshconnect.link.utils.origin
@@ -107,7 +108,15 @@ internal class LinkActivity : AppCompatActivity() {
             val language = resolveLanguage(intent.getStringExtra(LANGUAGE))
             val fiatCurrency = intent.getStringExtra(FIAT_CURRENCY)
             val theme = resolveTheme(intent.getStringExtra(THEME), this::isSystemThemeDark)
-            createURL(link, mapOf("lng" to language, "fiatCur" to fiatCurrency, "th" to theme, "platform" to "android"))
+            val query = mapOf("lng" to language, "fiatCur" to fiatCurrency, "th" to theme, "platform" to "android")
+            val url = createURL(link, query)
+            // Check the exact string the WebView loads, whichever token branch built it,
+            // and even when the domain whitelist is disabled. Never put the URL in the
+            // message: it carries the link token.
+            check(isTrustedLinkUrl(url.toString())) {
+                "Link URL is not on a Mesh Link domain"
+            }
+            url
         }.onSuccess { url ->
             setContentView(binding.root)
 
