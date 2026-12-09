@@ -39,6 +39,24 @@ class CreateURLTest {
     }
 
     @Test
+    fun `createURL should insert params before the fragment`() {
+        val url = createURL("https://example.com/b2b-iframe/abc#step=1", mapOf("lng" to "en", "th" to "dark"))
+        assertEquals(URL("https://example.com/b2b-iframe/abc?lng=en&th=dark#step=1"), url)
+    }
+
+    @Test
+    fun `createURL should add to an existing query before the fragment`() {
+        val url = createURL("https://example.com/?token=abc#step=1", mapOf("lng" to "en"))
+        assertEquals(URL("https://example.com/?token=abc&lng=en#step=1"), url)
+    }
+
+    @Test
+    fun `createURL should keep unescaped characters Link puts in the query and fragment`() {
+        val url = createURL("https://example.com/?filter=a|b&x=`y`^#{\"a\":1}", mapOf("lng" to "en"))
+        assertEquals("https://example.com/?filter=a|b&x=`y`^&lng=en#{\"a\":1}", url.toString())
+    }
+
+    @Test
     fun `createURL should leave plain Link params unchanged`() {
         val params = mapOf("lng" to "fr-FR", "fiatCur" to "USD", "th" to "dark", "platform" to "android")
         val url = createURL("https://example.com", params)
