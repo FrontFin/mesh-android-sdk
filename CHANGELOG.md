@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.4.12
+
+### Changed
+- Link opens only from a token on `meshconnect.com`, `meshpay.com` or `getfront.com`, and only through `LaunchLink`.
+- After process death, Link ends with `LinkExit("Link session not found")`.
+
+### Security
+- Security hardening of the Link WebView. We recommend all integrators upgrade.
+
 ## 3.4.11
 
 ### Security
