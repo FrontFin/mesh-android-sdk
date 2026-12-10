@@ -35,7 +35,6 @@ class LinkOriginTest {
             "https://web.meshconnect.com/b2b-iframe/abc/broker-connect/catalog",
             "https://link.meshconnect.com",
             "https://sandbox-web.meshconnect.com/x?y=1#z",
-            "https://meshconnect.com/",
             "https://link.meshpay.com/session?th=dark",
             "https://link.dev.meshpay.com:443/x",
             // Silent migration token shape: no '/' before the query.
@@ -96,6 +95,9 @@ class LinkOriginTest {
             "https://\\web.meshconnect.com/",
             " https://web.meshconnect.com/",
             "https://web.meshconnect.com/ ",
+            // Bare domains: Link only runs on subdomains.
+            "https://meshconnect.com/",
+            "https://meshpay.com/",
             // Old Front domain and other schemes.
             "https://web.getfront.com/b2b-iframe",
             "https://getfront.com/",

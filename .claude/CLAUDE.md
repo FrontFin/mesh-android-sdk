@@ -281,7 +281,7 @@ Tests live in `link/src/test/kotlin/com/meshconnect/link/`.
 
 To allow all https domains for navigation (e.g. for testing): set `disableDomainWhiteList = true` in `LinkConfiguration`.
 
-The flag does not apply to the Link URL from the token. `LinkActivity` loads it only when `isTrustedLinkUrl` (`LinkOrigin.kt`) accepts it: https on `meshconnect.com` or `meshpay.com` or a subdomain, with no exception for debug builds, `localhost` or tunnel hosts such as `*.localcan.dev`. Any other URL ends the launch with `LinkExit`.
+The flag does not apply to the Link URL from the token. `LinkActivity` loads it only when `isTrustedLinkUrl` (`LinkOrigin.kt`) accepts it: https on a subdomain of `meshconnect.com` or `meshpay.com`, with no exception for debug builds, `localhost` or tunnel hosts such as `*.localcan.dev`. Any other URL ends the launch with `LinkExit`.
 
 ---
 

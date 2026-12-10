@@ -20,7 +20,7 @@ internal fun pageOrigin(url: String?): String? =
         ?.takeIf(::isTrustedLinkUrl)
         ?.let { runCatching { URL(it).origin() }.getOrNull() }
 
-/** Domains that serve Link. The Link URL must be on one of them or a subdomain. */
+/** Domains that serve Link. The Link URL must be on a subdomain of one of them; Link never runs on the bare domain. */
 private val TRUSTED_LINK_DOMAINS = listOf("meshconnect.com", "meshpay.com")
 
 private const val HTTPS_PREFIX = "https://"
@@ -32,7 +32,7 @@ private val AUTHORITY = Regex("^([a-z0-9-]+(?:\\.[a-z0-9-]+)*)(?::(\\d{1,5}))?$"
 /**
  * True when [url], the Link URL built from the link token, may be loaded in the
  * Link WebView. That WebView gets the injected access tokens and the JS bridge,
- * so only https on a Mesh Link domain (or a subdomain of one) is accepted, even
+ * so only https on a subdomain of a Mesh Link domain is accepted, even
  * when the integrator disables the domain whitelist. There is no exception for
  * loopback or development hosts: on a phone, loopback is the device itself,
  * where any other app could listen, and debug builds of host apps do reach
@@ -55,7 +55,7 @@ internal fun isTrustedLinkUrl(url: String): Boolean {
     val host = match?.groupValues?.get(1)?.lowercase()
     val port = match?.groupValues?.get(2).orEmpty()
     return host != null &&
-        TRUSTED_LINK_DOMAINS.any { host == it || host.endsWith(".$it") } &&
+        TRUSTED_LINK_DOMAINS.any { host.endsWith(".$it") } &&
         url.none(Char::isISOControl) &&
         url.trim() == url &&
         '\\' !in pathAndBefore &&

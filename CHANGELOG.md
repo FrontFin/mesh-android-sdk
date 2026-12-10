@@ -3,7 +3,7 @@
 ## 3.4.12
 
 ### Changed
-- Link opens only from a token on `meshconnect.com` or `meshpay.com`, and only through `LaunchLink`.
+- Link opens only from a token on a subdomain of `meshconnect.com` or `meshpay.com`, and only through `LaunchLink`.
 - After process death, Link ends with `LinkExit("Link session not found")`.
 - A page outside the allowed domains that opens in Link ends it with `LinkExit("Link left the allowed pages")`.
 

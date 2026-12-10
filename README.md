@@ -44,7 +44,7 @@ val configuration = LinkConfiguration(
 )
 ```
 
-The link token must resolve to an `https` URL on `meshconnect.com` or `meshpay.com` (or a subdomain), which is what Mesh issues. Any other URL is refused and the launch returns `LinkExit`. This also applies to debug builds: local and tunnel hosts such as `localhost` or `*.localcan.dev` are not accepted.
+The link token must resolve to an `https` URL on a subdomain of `meshconnect.com` or `meshpay.com`, which is what Mesh issues. Any other URL is refused and the launch returns `LinkExit`. This also applies to debug builds: local and tunnel hosts such as `localhost` or `*.localcan.dev` are not accepted.
 
 Start Link only through `LaunchLink`. The configuration stays in memory and the Intent carries a one-time key, so an Intent built any other way, or one restored after the app's process was killed, ends the launch with `LinkExit` (see [`LinkExit`](#linkexit)).
 
