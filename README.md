@@ -48,6 +48,8 @@ The link token must resolve to an `https` URL on `meshconnect.com` or `meshpay.c
 
 Start Link only through `LaunchLink`. The configuration stays in memory and the Intent carries a one-time key, so an Intent built any other way, or one restored after the app's process was killed, ends the launch with `LinkExit` (see [`LinkExit`](#linkexit)).
 
+If you override `android:process` for `com.meshconnect.link.ui.LinkActivity`, set the same process on `com.meshconnect.link.ui.LinkSessionProvider`.
+
 #### Additional parameters (optional)
 
 | Parameter | Type | Description |
