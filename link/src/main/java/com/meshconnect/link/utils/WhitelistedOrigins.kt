@@ -59,3 +59,25 @@ private fun safeHttpsHost(uri: Uri): String? {
     val host = uri.host?.lowercase(Locale.ROOT)
     return if (isPlainHttps && !host.isNullOrEmpty() && ':' !in host) host else null
 }
+
+private val ALLOWED_ABOUT_PAGES = setOf("about:blank", "about:srcdoc")
+
+/**
+ * True when [url] may stay in the main frame of the Link WebView: the same rule
+ * as navigation (a whitelisted https page, or any https page when the integrator
+ * disabled the whitelist), plus `about:blank` and `about:srcdoc`. It is checked
+ * when each main-frame document starts, because `shouldOverrideUrlLoading` is
+ * not called for every navigation, POST form submissions among them.
+ */
+internal fun isAllowedMainFrameUrl(
+    url: String?,
+    disableWhiteList: Boolean,
+): Boolean {
+    val uri = url?.let(Uri::parse)
+    return when {
+        uri == null -> false
+        url.lowercase(Locale.ROOT) in ALLOWED_ABOUT_PAGES -> true
+        disableWhiteList -> isHttpsScheme(uri.scheme)
+        else -> isUrlWhitelisted(uri)
+    }
+}

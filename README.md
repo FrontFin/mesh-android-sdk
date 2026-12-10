@@ -55,7 +55,7 @@ If you override `android:process` for `com.meshconnect.link.ui.LinkActivity`, se
 | Parameter | Type | Description |
 |---|---|---|
 | `accessTokens` | `List<IntegrationAccessToken>?` | Previously obtained access tokens to pre-populate the flow. Useful in transfer flows where the source account is already authenticated. |
-| `disableDomainWhiteList` | `Boolean?` | Disables origin whitelisting in the WebView. By default it's enabled with the predefined [domains](link/src/main/java/com/meshconnect/link/utils/WhitelistedOrigins.kt). Intended for testing only. Link pages load only over HTTPS, and the SDK opens any other page in the browser. It never applies to the Link URL from the token (see above). |
+| `disableDomainWhiteList` | `Boolean?` | Disables origin whitelisting in the WebView. By default it's enabled with the predefined [domains](link/src/main/java/com/meshconnect/link/utils/WhitelistedOrigins.kt). Intended for testing only. Link pages load only over HTTPS, and the SDK opens any other page in the browser. It never applies to the Link URL from the token (see above). If any other page ends up in Link, Link ends with `LinkExit("Link left the allowed pages")`. |
 | `language` | `String?` | BCP-47 language tag that overrides the UI locale (e.g. `"en"`, `"fr-FR"`). Pass `"system"` to use the device's current locale automatically. |
 | `displayFiatCurrency` | `String?` | ISO 4217 currency code shown as the fiat equivalent of crypto amounts (e.g. `"USD"`, `"EUR"`). |
 | `theme` | `LinkTheme?` | Colour theme of the Link UI. Accepts `LIGHT`, `DARK`, or `SYSTEM`. Pass `SYSTEM` to follow the device's setting. |

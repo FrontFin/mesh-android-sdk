@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
@@ -39,6 +40,7 @@ import com.meshconnect.link.utils.getParcelable
 import com.meshconnect.link.utils.getThemeFromUrl
 import com.meshconnect.link.utils.getThemeName
 import com.meshconnect.link.utils.intent
+import com.meshconnect.link.utils.isAllowedMainFrameUrl
 import com.meshconnect.link.utils.isHttpsScheme
 import com.meshconnect.link.utils.isSystemThemeDark
 import com.meshconnect.link.utils.isTrustedLinkUrl
@@ -53,12 +55,14 @@ import com.meshconnect.link.utils.viewBinding
 import com.meshconnect.link.utils.viewModel
 import com.meshconnect.link.utils.windowInsetsController
 import java.net.URL
+import androidx.core.net.toUri
 
 internal class LinkActivity : AppCompatActivity() {
     companion object {
         private const val SESSION_KEY = "link_session"
         private const val DATA = "data"
         private const val MAX_TOAST_MSG_LENGTH = 38
+        private const val LEFT_ALLOWED_PAGES = "Link left the allowed pages"
         private const val CBW_HOST = "wallet.coinbase.com"
         private const val CBW_PACKAGE_NAME = "org.toshi"
 
@@ -345,6 +349,50 @@ internal class LinkActivity : AppCompatActivity() {
         private val disableWhiteList: Boolean,
         private val linkHost: String,
     ) : WebViewClient() {
+        private var leftAllowedPages = false
+
+        // Second navigation gate. Called once per main-frame document, POST
+        // included, which shouldOverrideUrlLoading never sees.
+        override fun onPageStarted(
+            view: WebView?,
+            url: String?,
+            favicon: Bitmap?,
+        ) {
+            super.onPageStarted(view, url, favicon)
+            enforceMainFrame(view, url)
+        }
+
+        // Also checked on every history change, so the gate does not rest on a
+        // single callback.
+        override fun doUpdateVisitedHistory(
+            view: WebView?,
+            url: String?,
+            isReload: Boolean,
+        ) {
+            super.doUpdateVisitedHistory(view, url, isReload)
+            enforceMainFrame(view, url)
+        }
+
+        /**
+         * Ends Link when a document outside the allowed pages reaches the main
+         * frame. The page is stopped and hidden, so it is never shown, and the
+         * host gets Link's results so far, or [LEFT_ALLOWED_PAGES].
+         */
+        private fun enforceMainFrame(
+            view: WebView?,
+            url: String?,
+        ) {
+            if (leftAllowedPages || isAllowedMainFrameUrl(url, disableWhiteList)) return
+            leftAllowedPages = true
+            view?.stopLoading()
+            view?.isVisible = false
+            // Only the host: the full URL can carry tokens.
+            val host = runCatching { url?.toUri()?.host }.getOrNull()
+            Log.w("MeshSDK", "Ended Link: the main frame left the allowed pages (host: $host)")
+            setLinkResult(IllegalStateException(LEFT_ALLOWED_PAGES))
+            super@LinkActivity.finish()
+        }
+
         override fun onPageCommitVisible(
             view: WebView?,
             url: String?,
