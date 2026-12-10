@@ -375,8 +375,9 @@ internal class LinkActivity : AppCompatActivity() {
 
         /**
          * Ends Link when a document outside the allowed pages reaches the main
-         * frame. The page is stopped and hidden, so it is never shown, and the
-         * host gets Link's results so far, or [LEFT_ALLOWED_PAGES].
+         * frame. The page is stopped and hidden at once, so it is never shown. The
+         * result is set only after the messages Link already sent are handled, so
+         * the host gets Link's results so far, or [LEFT_ALLOWED_PAGES].
          */
         private fun enforceMainFrame(
             view: WebView?,
@@ -389,8 +390,10 @@ internal class LinkActivity : AppCompatActivity() {
             // Only the host: the full URL can carry tokens.
             val host = runCatching { url?.toUri()?.host }.getOrNull()
             Log.w("MeshSDK", "Ended Link: the main frame left the allowed pages (host: $host)")
-            setLinkResult(IllegalStateException(LEFT_ALLOWED_PAGES))
-            super@LinkActivity.finish()
+            viewModel.afterPendingMessages {
+                setLinkResult(IllegalStateException(LEFT_ALLOWED_PAGES))
+                super@LinkActivity.finish()
+            }
         }
 
         override fun onPageCommitVisible(
@@ -405,7 +408,7 @@ internal class LinkActivity : AppCompatActivity() {
         private fun isLinkUrl(url: String?): Boolean {
             return try {
                 URL(url).host == linkHost
-            } catch (expected: Exception) {
+            } catch (_: Exception) {
                 false
             }
         }
@@ -449,7 +452,7 @@ internal class LinkActivity : AppCompatActivity() {
                                 // skipping redirect hops here (as opposed to the
                                 // original navigation) doesn't defer to a later
                                 // call, it just drops that hop entirely. Wallet
-                                // connect popups commonly redirect from an https
+                                // connect popups commonly redirect from a https
                                 // bridge to the wallet's custom-scheme deep link,
                                 // so the real target is often the redirect.
                                 request?.let { actionView(it.url) }
@@ -501,7 +504,7 @@ internal class LinkActivity : AppCompatActivity() {
             } else {
                 startViewIntent(uri)
             }
-        } catch (expected: ActivityNotFoundException) {
+        } catch (_: ActivityNotFoundException) {
             showToast(R.string.not_able_to_perform)
         }
     }
