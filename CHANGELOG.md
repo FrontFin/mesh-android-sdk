@@ -3,7 +3,7 @@
 ## 3.4.12
 
 ### Changed
-- Link opens only from a token on `meshconnect.com`, `meshpay.com` or `getfront.com`, and only through `LaunchLink`.
+- Link opens only from a token on `meshconnect.com` or `meshpay.com`, and only through `LaunchLink`.
 - After process death, Link ends with `LinkExit("Link session not found")`.
 
 ### Security

@@ -41,9 +41,6 @@ class LinkOriginTest {
             // Silent migration token shape: no '/' before the query.
             "https://link.meshpay.com?token=AbC-_.~123",
             "https://WEB.MESHCONNECT.COM/x",
-            // Old Front domain.
-            "https://web.getfront.com/b2b-iframe",
-            "https://getfront.com/",
             "HTTPS://web.meshconnect.com/x",
             // Link carries unescaped JSON and symbols after the path.
             "https://link.meshconnect.com/#{\"a\":1}",
@@ -67,8 +64,6 @@ class LinkOriginTest {
             "https://attacker.example/",
             // Lookalikes and parser tricks.
             "https://evilmeshconnect.com/",
-            "https://evilgetfront.com/",
-            "https://web.getfront.com.attacker.example/",
             "https://meshconnect.com.evil/",
             "https://attacker.example/?u=https://web.meshconnect.com",
             "https://attacker.example#@web.meshconnect.com",
@@ -101,7 +96,9 @@ class LinkOriginTest {
             "https://\\web.meshconnect.com/",
             " https://web.meshconnect.com/",
             "https://web.meshconnect.com/ ",
-            // Other schemes.
+            // Old Front domain and other schemes.
+            "https://web.getfront.com/b2b-iframe",
+            "https://getfront.com/",
             "javascript://web.meshconnect.com/%0aalert(1)",
             "intent://web.meshconnect.com/#Intent;end",
             "ftp://localhost/",
