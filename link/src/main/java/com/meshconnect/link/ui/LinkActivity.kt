@@ -30,7 +30,6 @@ import com.meshconnect.link.R
 import com.meshconnect.link.databinding.LinkActivityBinding
 import com.meshconnect.link.entity.LinkConfiguration
 import com.meshconnect.link.entity.LinkEvent
-import com.meshconnect.link.entity.LinkPayload
 import com.meshconnect.link.utils.THEME_DARK
 import com.meshconnect.link.utils.alertDialog
 import com.meshconnect.link.utils.buildOnLoadedScript
@@ -131,7 +130,9 @@ internal class LinkActivity : AppCompatActivity() {
             WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
         }.onFailure { throwable ->
             Log.e("MeshSDK", "Failed to initialize SDK", throwable)
-            setExitResult(throwable)
+            // A recreated activity (e.g. an unhandled configuration change) has no
+            // session left, but its retained ViewModel may already hold Link's results.
+            setLinkResult(throwable)
             super.finish()
         }
     }
@@ -235,21 +236,18 @@ internal class LinkActivity : AppCompatActivity() {
     }
 
     override fun finish() {
-        val payloads = viewModel.payloads
-        if (payloads.isNotEmpty()) {
-            setSuccessResult(payloads)
-        } else {
-            setExitResult(viewModel.error)
-        }
+        setLinkResult(viewModel.error)
         super.finish()
     }
 
-    private fun setSuccessResult(payloads: List<LinkPayload>) {
-        setResult(RESULT_OK, LinkSuccess(payloads))
-    }
-
-    private fun setExitResult(throwable: Throwable?) {
-        setResult(RESULT_CANCELED, LinkExit(throwable?.message))
+    /** [LinkSuccess] with the payloads Link sent, if any; otherwise [LinkExit] with [error]. */
+    private fun setLinkResult(error: Throwable?) {
+        val payloads = viewModel.payloads
+        if (payloads.isNotEmpty()) {
+            setResult(RESULT_OK, LinkSuccess(payloads))
+        } else {
+            setResult(RESULT_CANCELED, LinkExit(error?.message))
+        }
     }
 
     private fun setResult(
