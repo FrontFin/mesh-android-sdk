@@ -6,8 +6,9 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Hands a [LinkConfiguration] from [LinkActivity.getLinkIntent] to
- * [LinkActivity] inside the process, so the Intent carries only a random
- * one-time key. An Intent built anywhere else has no valid key and cannot set
+ * [LinkActivity] in the app's default process (through [LinkSessionProvider]
+ * when Link is launched from another process), so the Intent carries only a
+ * random one-time key. An Intent built anywhere else has no valid key and cannot set
  * the token, access tokens, whitelist flag or any other option.
  *
  * The configuration never leaves memory: it is not written to the Intent or to

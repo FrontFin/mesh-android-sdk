@@ -167,6 +167,8 @@ Both are `SharedFlow` instances in `link/src/main/java/com/meshconnect/link/Link
 |---|---|
 | `link/src/main/java/.../ui/LaunchLink.kt` | Public entry point — ActivityResultContract |
 | `link/src/main/java/.../ui/LinkActivity.kt` | WebView host, URL loading, JS bridge wiring |
+| `link/src/main/java/.../ui/LinkSession.kt` | In-memory Link configuration behind a one-time key; the Intent carries only the key |
+| `link/src/main/java/.../ui/LinkSessionProvider.kt` | Non-exported provider that stores the configuration in the default process, so Link can be launched from any process |
 | `link/src/main/java/.../ui/LinkViewModel.kt` | Message processing, state, SharedFlow emission |
 | `link/src/main/java/.../ui/JSBridge.kt` | `@JavascriptInterface` — receives JS messages |
 | `link/src/main/java/.../entity/` | All public data models |

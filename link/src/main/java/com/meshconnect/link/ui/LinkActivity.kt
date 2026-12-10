@@ -65,12 +65,13 @@ internal class LinkActivity : AppCompatActivity() {
 
         /**
          * The Intent carries only a one-time key: the configuration stays in
-         * memory in [LinkSession], so no other Intent can supply or alter it.
+         * memory in [LinkSession], in the process that runs this activity (see
+         * [LinkSessionProvider]), so no other Intent can supply or alter it.
          */
         fun getLinkIntent(
             activity: Context,
             config: LinkConfiguration,
-        ): Intent = intent<LinkActivity>(activity).putExtra(SESSION_KEY, LinkSession.put(config))
+        ): Intent = intent<LinkActivity>(activity).putExtra(SESSION_KEY, LinkSessionProvider.put(activity, config))
 
         fun getLinkResult(data: Intent?): LinkResult {
             return try {
