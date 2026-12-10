@@ -21,7 +21,7 @@ internal object LinkSession {
      * was killed while Link was open. The host should launch again with a new
      * link token.
      */
-    const val NOT_FOUND = "Link session not found"
+    const val NOT_FOUND = "Link session not found (session_restart_required)"
 
     private const val KEY_BYTES = 16
 

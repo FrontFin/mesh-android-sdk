@@ -108,7 +108,7 @@ Returned when a user exits Link without completing the flow, or when an error oc
 
 If Android kills your app's process while Link is open, Link can't be resumed: the link
 token is single-use. When your app comes back, the launch ends with
-`LinkExit(errorMessage = "Link session not found")`. Fetch a new link token from your
+`LinkExit(errorMessage = "Link session not found (session_restart_required)")`. Fetch a new link token from your
 backend and launch Link again if the user still needs it.
 
 ```kotlin
