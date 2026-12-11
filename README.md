@@ -48,7 +48,7 @@ The link token must resolve to an `https` URL on a subdomain of `meshconnect.com
 
 Start Link only through `LaunchLink`. The configuration stays in memory and the Intent carries a one-time key, so an Intent built any other way, or one restored after the app's process was killed, ends the launch with `LinkExit` (see [`LinkExit`](#linkexit)).
 
-If you override `android:process` for `com.meshconnect.link.ui.LinkActivity`, set the same process on `com.meshconnect.link.ui.LinkSessionProvider`.
+If you override `android:process` for `com.meshconnect.link.ui.LinkActivity`, set the same process on `com.meshconnect.link.ui.LinkSessionProvider`. If the provider is missing from the merged manifest, Link still works when it runs in the process that launches it, and Logcat (tag `MeshSDK`) says the provider was unreachable.
 
 #### Additional parameters (optional)
 

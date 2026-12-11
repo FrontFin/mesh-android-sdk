@@ -65,13 +65,24 @@ class LinkSessionProviderTest {
     }
 
     @Test
-    fun `put returns no key when the provider can't be reached`() {
+    fun `put falls back to this process when the provider can't be reached`() {
         val context =
             mockk<Context> {
                 every { packageName } returns "com.example.other"
                 every { contentResolver } throws SecurityException("no provider")
             }
 
-        assertNull(LinkSessionProvider.put(context, config))
+        assertEquals(config, LinkSession.take(LinkSessionProvider.put(context, config)))
+    }
+
+    @Test
+    fun `put falls back to this process when the provider is missing`() {
+        val context =
+            mockk<Context> {
+                every { packageName } returns "com.example.other"
+                every { contentResolver } returns app.contentResolver
+            }
+
+        assertEquals(config, LinkSession.take(LinkSessionProvider.put(context, config)))
     }
 }

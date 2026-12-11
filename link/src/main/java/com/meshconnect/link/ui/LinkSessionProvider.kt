@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Binder
 import android.os.Bundle
 import android.os.Process
+import android.util.Log
 import androidx.core.net.toUri
 import androidx.core.os.bundleOf
 import com.google.gson.Gson
@@ -74,21 +75,28 @@ internal class LinkSessionProvider : ContentProvider() {
         private const val METHOD_PUT = "put"
         private const val EXTRA_CONFIG = "config"
         private const val EXTRA_KEY = "key"
+        private const val TAG = "MeshSDK"
         private val gson = Gson()
 
         /**
          * Stores [config] in the process that runs [LinkActivity] and returns its
-         * session key, or `null` if the provider can't be reached. A launch without
-         * a key ends with [LinkSession.NOT_FOUND].
+         * session key. If the provider can't be reached or gives no key, logs why
+         * and stores [config] in this process instead, which is enough when Link
+         * runs in this process too.
          */
         fun put(
             context: Context,
             config: LinkConfiguration,
-        ): String? =
-            runCatching {
-                val uri = "content://${context.packageName}$AUTHORITY_SUFFIX".toUri()
-                val extras = bundleOf(EXTRA_CONFIG to gson.toJson(config))
-                context.contentResolver.call(uri, METHOD_PUT, null, extras)?.getString(EXTRA_KEY)
-            }.getOrNull()
+        ): String {
+            val key =
+                runCatching {
+                    val uri = "content://${context.packageName}$AUTHORITY_SUFFIX".toUri()
+                    val extras = bundleOf(EXTRA_CONFIG to gson.toJson(config))
+                    context.contentResolver.call(uri, METHOD_PUT, null, extras)?.getString(EXTRA_KEY)
+                }.onFailure { Log.e(TAG, "LinkSessionProvider is unreachable", it) }
+                    .getOrNull()
+            if (key == null) Log.w(TAG, "LinkSessionProvider gave no session; storing it in this process")
+            return key ?: LinkSession.put(config)
+        }
     }
 }
