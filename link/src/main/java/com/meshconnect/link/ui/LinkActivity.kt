@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
@@ -18,36 +19,36 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
-import androidx.lifecycle.lifecycleScope
 import androidx.webkit.WebMessageCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
-import com.google.gson.Gson
 import com.meshconnect.link.BuildConfig
 import com.meshconnect.link.R
 import com.meshconnect.link.databinding.LinkActivityBinding
 import com.meshconnect.link.entity.LinkConfiguration
 import com.meshconnect.link.entity.LinkEvent
-import com.meshconnect.link.entity.LinkPayload
 import com.meshconnect.link.utils.THEME_DARK
 import com.meshconnect.link.utils.alertDialog
+import com.meshconnect.link.utils.buildOnLoadedScript
 import com.meshconnect.link.utils.createURL
 import com.meshconnect.link.utils.decodeToken
-import com.meshconnect.link.utils.getOnLoadedScript
 import com.meshconnect.link.utils.getParcelable
 import com.meshconnect.link.utils.getThemeFromUrl
 import com.meshconnect.link.utils.getThemeName
 import com.meshconnect.link.utils.intent
+import com.meshconnect.link.utils.isAllowedMainFrameUrl
 import com.meshconnect.link.utils.isHttpsScheme
 import com.meshconnect.link.utils.isSystemThemeDark
+import com.meshconnect.link.utils.isTrustedLinkUrl
 import com.meshconnect.link.utils.isUrlWhitelisted
 import com.meshconnect.link.utils.observeEvent
-import com.meshconnect.link.utils.openTrueAuth
 import com.meshconnect.link.utils.origin
+import com.meshconnect.link.utils.pageOrigin
 import com.meshconnect.link.utils.resolveLanguage
 import com.meshconnect.link.utils.resolveTheme
 import com.meshconnect.link.utils.showToast
@@ -58,36 +59,22 @@ import java.net.URL
 
 internal class LinkActivity : AppCompatActivity() {
     companion object {
-        private const val TOKEN = "token"
-        private const val ACCESS_TOKENS = "access_tokens"
-        private const val DISABLE_WHITELIST = "disable_whitelist"
+        private const val SESSION_KEY = "link_session"
         private const val DATA = "data"
-        private const val LANGUAGE = "language"
-        private const val FIAT_CURRENCY = "fiat_currency"
-        private const val THEME = "theme"
         private const val MAX_TOAST_MSG_LENGTH = 38
+        private const val LEFT_ALLOWED_PAGES = "Link left the allowed pages"
         private const val CBW_HOST = "wallet.coinbase.com"
         private const val CBW_PACKAGE_NAME = "org.toshi"
 
+        /**
+         * The Intent carries only a one-time key: the configuration stays in
+         * memory in [LinkSession], in the process that runs this activity (see
+         * [LinkSessionProvider]), so no other Intent can supply or alter it.
+         */
         fun getLinkIntent(
             activity: Context,
             config: LinkConfiguration,
-        ): Intent {
-            val intent =
-                intent<LinkActivity>(activity)
-                    .putExtra(TOKEN, config.token)
-                    .putExtra(DISABLE_WHITELIST, config.disableDomainWhiteList)
-                    .putExtra(LANGUAGE, config.language)
-                    .putExtra(FIAT_CURRENCY, config.displayFiatCurrency)
-                    .putExtra(THEME, getThemeName(config.theme))
-
-            val accessTokens = config.accessTokens
-
-            if (!accessTokens.isNullOrEmpty()) {
-                intent.putExtra(ACCESS_TOKENS, Gson().toJson(accessTokens))
-            }
-            return intent
-        }
+        ): Intent = intent<LinkActivity>(activity).putExtra(SESSION_KEY, LinkSessionProvider.put(activity, config))
 
         fun getLinkResult(data: Intent?): LinkResult {
             return try {
@@ -101,15 +88,35 @@ internal class LinkActivity : AppCompatActivity() {
     private val binding by viewBinding(LinkActivityBinding::inflate)
     private val viewModel by viewModel<LinkViewModel>(LinkViewModel.Factory())
 
+    // Origin of the Link URL from the token, set once it has been validated.
+    private var linkOrigin: String? = null
+
+    // The configuration from getLinkIntent, set once onCreate has taken it.
+    private var config: LinkConfiguration? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         runCatching {
-            val link = decodeToken(intent.getStringExtra(TOKEN))
-            val language = resolveLanguage(intent.getStringExtra(LANGUAGE))
-            val fiatCurrency = intent.getStringExtra(FIAT_CURRENCY)
-            val theme = resolveTheme(intent.getStringExtra(THEME), this::isSystemThemeDark)
-            createURL(link, mapOf("lng" to language, "fiatCur" to fiatCurrency, "th" to theme, "platform" to "android"))
+            // Only an Intent from getLinkIntent in this process has a valid key. A
+            // recreated activity (after process death) has none either, and its
+            // single-use token would be spent anyway.
+            val sessionKey = intent.getStringExtra(SESSION_KEY)
+            val config = checkNotNull(LinkSession.take(sessionKey)) { LinkSession.NOT_FOUND }
+            this.config = config
+            val link = decodeToken(config.token)
+            val language = resolveLanguage(config.language)
+            val fiatCurrency = config.displayFiatCurrency
+            val theme = resolveTheme(getThemeName(config.theme), this::isSystemThemeDark)
+            val query = mapOf("lng" to language, "fiatCur" to fiatCurrency, "th" to theme, "platform" to "android")
+            val url = createURL(link, query)
+            // Check the exact string the WebView loads, whichever token branch built it,
+            // and even when the domain whitelist is disabled. Never put the URL in the
+            // message: it carries the link token.
+            check(isTrustedLinkUrl(url.toString())) {
+                "Link URL is not on a Mesh Link domain"
+            }
+            url
         }.onSuccess { url ->
             setContentView(binding.root)
 
@@ -119,6 +126,7 @@ internal class LinkActivity : AppCompatActivity() {
             binding.close.setOnClickListener { showCloseDialog() }
             binding.toolbar.isVisible = false
 
+            linkOrigin = url.origin()
             observeLinkEvent()
             observeThrowable()
             openWebView(url)
@@ -126,7 +134,9 @@ internal class LinkActivity : AppCompatActivity() {
             WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
         }.onFailure { throwable ->
             Log.e("MeshSDK", "Failed to initialize SDK", throwable)
-            setExitResult(throwable)
+            // A recreated activity (e.g. an unhandled configuration change) has no
+            // session left, but its retained ViewModel may already hold Link's results.
+            setLinkResult(throwable)
             super.finish()
         }
     }
@@ -206,49 +216,42 @@ internal class LinkActivity : AppCompatActivity() {
                 is LinkEvent.Loaded -> onLinkLoaded()
                 is LinkEvent.Payload -> Unit
                 is LinkEvent.TrueAuth -> {
-                    /** To re-enable the TrueAuth replace with [onTrueAuthEvent] **/
                     showToast(R.string.integration_disabled)
                 }
             }
         }
     }
 
-    @Suppress("UnusedPrivateMember")
-    private fun onTrueAuthEvent(event: LinkEvent.TrueAuth) {
-        openTrueAuth(
-            lifecycleScope = lifecycleScope,
-            webView = binding.webView,
-            webViewContainer = binding.webViewContainer,
-            event = event,
-            onError = { showToast(R.string.not_able_to_perform) },
-        )
-    }
-
     private fun onLinkLoaded() {
-        val script =
-            getOnLoadedScript(
-                version = BuildConfig.VERSION,
-                accessTokens = intent.getStringExtra(ACCESS_TOKENS),
-            )
-        binding.webView.evaluateJavascript(script, null)
+        val origin = linkOrigin
+        // `loaded` is handled asynchronously, and later still if the activity was
+        // stopped, so the main frame may have left the Link page by now. Skip it
+        // then. The script checks the origin again inside the page, because the
+        // page can still change before the script runs.
+        if (origin != null && pageOrigin(binding.webView.url) == origin) {
+            val script =
+                buildOnLoadedScript(
+                    version = BuildConfig.VERSION,
+                    accessTokens = config?.accessTokens,
+                    linkOrigin = origin,
+                )
+            binding.webView.evaluateJavascript(script, null)
+        }
     }
 
     override fun finish() {
-        val payloads = viewModel.payloads
-        if (payloads.isNotEmpty()) {
-            setSuccessResult(payloads)
-        } else {
-            setExitResult(viewModel.error)
-        }
+        setLinkResult(viewModel.error)
         super.finish()
     }
 
-    private fun setSuccessResult(payloads: List<LinkPayload>) {
-        setResult(RESULT_OK, LinkSuccess(payloads))
-    }
-
-    private fun setExitResult(throwable: Throwable?) {
-        setResult(RESULT_CANCELED, LinkExit(throwable?.message))
+    /** [LinkSuccess] with the payloads Link sent, if any; otherwise [LinkExit] with [error]. */
+    private fun setLinkResult(error: Throwable?) {
+        val payloads = viewModel.payloads
+        if (payloads.isNotEmpty()) {
+            setResult(RESULT_OK, LinkSuccess(payloads))
+        } else {
+            setResult(RESULT_CANCELED, LinkExit(error?.message))
+        }
     }
 
     private fun setResult(
@@ -280,7 +283,7 @@ internal class LinkActivity : AppCompatActivity() {
 
     @SuppressLint("SetJavaScriptEnabled")
     private fun openWebView(url: URL) {
-        val disableWhiteList = intent.getBooleanExtra(DISABLE_WHITELIST, false)
+        val disableWhiteList = config?.disableDomainWhiteList == true
 
         binding.webView.apply {
             settings.javaScriptEnabled = true
@@ -321,8 +324,24 @@ internal class LinkActivity : AppCompatActivity() {
                 }
             }
         } else {
-            // Old WebViews: the bridge cannot tell who sent a message.
-            webView.addJavascriptInterface(JSBridge(viewModel::onJsonReceived), JSBridge.NAME)
+            // Old WebViews: the interface is on every page and frame, and can't tell
+            // who called it. Calls arrive on a background thread, so check on the main
+            // thread that the main frame is still on the Link page. This stops pages
+            // Link navigates to; iframes inside the Link page can't be told apart here.
+            val bridge = JSBridge { json -> webView.post { onLegacyBridgeMessage(webView, linkOrigin, json) } }
+            webView.addJavascriptInterface(bridge, JSBridge.NAME)
+        }
+    }
+
+    private fun onLegacyBridgeMessage(
+        webView: WebView,
+        linkOrigin: String,
+        json: String,
+    ) {
+        if (pageOrigin(webView.url) == linkOrigin) {
+            viewModel.onJsonReceived(json)
+        } else {
+            Log.w("MeshSDK", "Ignored a bridge message that did not come from the Link page")
         }
     }
 
@@ -330,6 +349,54 @@ internal class LinkActivity : AppCompatActivity() {
         private val disableWhiteList: Boolean,
         private val linkHost: String,
     ) : WebViewClient() {
+        private var leftAllowedPages = false
+
+        // Second navigation gate. Called once per main-frame document, POST
+        // included, which shouldOverrideUrlLoading never sees.
+        override fun onPageStarted(
+            view: WebView?,
+            url: String?,
+            favicon: Bitmap?,
+        ) {
+            super.onPageStarted(view, url, favicon)
+            enforceMainFrame(view, url)
+        }
+
+        // Also checked on every history change, so the gate does not rest on a
+        // single callback.
+        override fun doUpdateVisitedHistory(
+            view: WebView?,
+            url: String?,
+            isReload: Boolean,
+        ) {
+            super.doUpdateVisitedHistory(view, url, isReload)
+            enforceMainFrame(view, url)
+        }
+
+        /**
+         * Ends Link when a document outside the allowed pages reaches the main
+         * frame. The page is stopped and hidden at once, so it is never shown. Like
+         * the back button, it finishes right away: the host gets the payloads Link
+         * already delivered, or [LEFT_ALLOWED_PAGES] with the page's host, so an
+         * integrator can report a login that needs whitelisting.
+         */
+        private fun enforceMainFrame(
+            view: WebView?,
+            url: String?,
+        ) {
+            if (leftAllowedPages || isAllowedMainFrameUrl(url, disableWhiteList)) return
+            leftAllowedPages = true
+            view?.stopLoading()
+            view?.isVisible = false
+            // Only the host, or the scheme for a page without one: the full URL can carry tokens.
+            val uri = runCatching { url?.toUri() }.getOrNull()
+            val page = uri?.host?.let { "host: $it" } ?: "scheme: ${uri?.scheme}"
+            val reason = "$LEFT_ALLOWED_PAGES ($page)"
+            Log.w("MeshSDK", "Ended Link: $reason")
+            setLinkResult(IllegalStateException(reason))
+            super@LinkActivity.finish()
+        }
+
         override fun onPageCommitVisible(
             view: WebView?,
             url: String?,
@@ -342,7 +409,7 @@ internal class LinkActivity : AppCompatActivity() {
         private fun isLinkUrl(url: String?): Boolean {
             return try {
                 URL(url).host == linkHost
-            } catch (expected: Exception) {
+            } catch (_: Exception) {
                 false
             }
         }
@@ -357,7 +424,7 @@ internal class LinkActivity : AppCompatActivity() {
                     disableWhiteList -> isHttpsScheme(url.scheme)
                     else -> isUrlWhitelisted(url)
                 }
-            if (!allowInWebView && request?.isForMainFrame == true) {
+            if (!allowInWebView && request.isForMainFrame) {
                 // Not something we render ourselves (an exchange/OAuth page) -
                 // hand it to Android like any wallet deep link, instead of
                 // silently dropping it. Custom schemes (wallet://) never match
@@ -386,7 +453,7 @@ internal class LinkActivity : AppCompatActivity() {
                                 // skipping redirect hops here (as opposed to the
                                 // original navigation) doesn't defer to a later
                                 // call, it just drops that hop entirely. Wallet
-                                // connect popups commonly redirect from an https
+                                // connect popups commonly redirect from a https
                                 // bridge to the wallet's custom-scheme deep link,
                                 // so the real target is often the redirect.
                                 request?.let { actionView(it.url) }
@@ -438,7 +505,7 @@ internal class LinkActivity : AppCompatActivity() {
             } else {
                 startViewIntent(uri)
             }
-        } catch (expected: ActivityNotFoundException) {
+        } catch (_: ActivityNotFoundException) {
             showToast(R.string.not_able_to_perform)
         }
     }

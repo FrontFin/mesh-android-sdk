@@ -15,6 +15,16 @@
             android:name="com.meshconnect.link.ui.LinkActivity"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|density|screenSize|smallestScreenSize|layoutDirection|colorMode|fontWeightAdjustment|grammaticalGender"
             android:theme="@style/MeshLink.Theme.Catalog" />
+
+        <!--
+            Holds the Link configuration in the default process, where LinkActivity
+            runs, even when Link is launched from a secondary process. Not exported:
+            only this app can call it.
+        -->
+        <provider
+            android:name="com.meshconnect.link.ui.LinkSessionProvider"
+            android:authorities="${applicationId}.meshlink.session"
+            android:exported="false" />
     </application>
 
     <queries>

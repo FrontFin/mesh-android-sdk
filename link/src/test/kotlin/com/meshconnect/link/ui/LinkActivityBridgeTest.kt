@@ -3,12 +3,14 @@ package com.meshconnect.link.ui
 import android.net.Uri
 import android.os.Looper
 import android.webkit.WebView
+import androidx.lifecycle.ViewModelProvider
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.WebMessageCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.meshconnect.link.R
 import com.meshconnect.link.entity.LinkConfiguration
+import com.meshconnect.link.entity.TransferFinishedErrorPayload
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -36,6 +38,8 @@ import org.robolectric.annotation.Config
 class LinkActivityBridgeTest {
     private val linkOrigin = "https://link.meshconnect.com"
     private val closeMessage = "{\"type\":\"close\"}"
+    private val transferErrorMessage =
+        "{\"type\":\"transferFinished\",\"payload\":{\"status\":\"error\",\"errorMessage\":\"declined\"}}"
     private val listener = slot<WebViewCompat.WebMessageListener>()
 
     @Before
@@ -103,6 +107,58 @@ class LinkActivityBridgeTest {
         (bridge as JSBridge).sendNativeMessage(closeMessage)
 
         assertTrue(waitUntil { activity.isFinishing })
+    }
+
+    @Test
+    fun `old WebViews drop messages once the main frame left the Link page`() {
+        supportFeatures(false)
+        val activity = launch().get()
+        val webView = activity.findViewById<WebView>(R.id.web_view)
+        webView.loadUrl("https://accounts.google.com/o/oauth2/auth")
+
+        (shadowOf(webView).getJavascriptInterface(JSBridge.NAME) as JSBridge).sendNativeMessage(closeMessage)
+
+        assertFalse(waitUntil { activity.isFinishing })
+    }
+
+    @Test
+    fun `old WebViews drop messages from another Mesh page`() {
+        supportFeatures(false)
+        val activity = launch().get()
+        val webView = activity.findViewById<WebView>(R.id.web_view)
+        webView.loadUrl("https://web.meshconnect.com/other")
+
+        (shadowOf(webView).getJavascriptInterface(JSBridge.NAME) as JSBridge).sendNativeMessage(closeMessage)
+
+        assertFalse(waitUntil { activity.isFinishing })
+    }
+
+    @Test
+    fun `a recreated activity returns the payloads Link already sent`() {
+        supportFeatures(true)
+        val controller = launch()
+        val viewModel = ViewModelProvider(controller.get(), LinkViewModel.Factory())[LinkViewModel::class.java]
+        sendFromWebView(isMainFrame = true, message = WebMessageCompat(transferErrorMessage))
+        assertTrue(waitUntil { viewModel.payloads.isNotEmpty() })
+
+        // An unhandled configuration change: the ViewModel survives, the session does not.
+        val recreated = controller.recreate().get()
+
+        assertTrue(recreated.isFinishing)
+        assertEquals(
+            LinkSuccess(listOf(TransferFinishedErrorPayload("declined"))),
+            LinkActivity.getLinkResult(shadowOf(recreated).resultIntent),
+        )
+    }
+
+    @Test
+    fun `a recreated activity without payloads exits`() {
+        supportFeatures(true)
+
+        val recreated = launch().recreate().get()
+
+        assertTrue(recreated.isFinishing)
+        assertEquals(LinkExit(LinkSession.NOT_FOUND), LinkActivity.getLinkResult(shadowOf(recreated).resultIntent))
     }
 
     private fun supportFeatures(supported: Boolean) {

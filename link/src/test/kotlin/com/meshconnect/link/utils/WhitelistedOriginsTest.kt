@@ -98,4 +98,37 @@ class WhitelistedOriginsTest {
             )
         urls.forEach { assertFalse("Expected blocked: $it", allowed(it)) }
     }
+
+    @Test
+    fun `main frame allows whitelisted https pages`() {
+        listOf(
+            "https://link.meshconnect.com/?token=abc",
+            "https://www.coinbase.com/oauth/authorize",
+        ).forEach { assertTrue("Expected allowed: $it", isAllowedMainFrameUrl(it, disableWhiteList = false)) }
+    }
+
+    @Test
+    fun `main frame refuses other pages`() {
+        listOf(
+            "https://attacker.example/",
+            "http://link.meshconnect.com/",
+            "data:text/html,<p>x</p>",
+            "blob:https://link.meshconnect.com/1",
+            "javascript:alert(1)",
+            "about:blank",
+            "about:config",
+            "about:srcdoc",
+            "https://robinhood.com@attacker.example/",
+            "",
+            null,
+        ).forEach { assertFalse("Expected refused: $it", isAllowedMainFrameUrl(it, disableWhiteList = false)) }
+    }
+
+    @Test
+    fun `main frame allows any https page only when the whitelist is disabled`() {
+        assertTrue(isAllowedMainFrameUrl("https://attacker.example/", disableWhiteList = true))
+        assertFalse(isAllowedMainFrameUrl("http://attacker.example/", disableWhiteList = true))
+        assertFalse(isAllowedMainFrameUrl("data:text/html,x", disableWhiteList = true))
+        assertFalse(isAllowedMainFrameUrl(null, disableWhiteList = true))
+    }
 }

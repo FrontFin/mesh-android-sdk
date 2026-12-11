@@ -28,6 +28,19 @@ class DecodeTokenTest {
         result shouldBeEqualTo "base64"
     }
 
+    @Test
+    fun `decodeToken should trim surrounding whitespace and control characters`() {
+        decodeToken(" https://web.meshconnect.com/x\n") shouldBeEqualTo "https://web.meshconnect.com/x"
+
+        every { decodeBase64("dG9rZW4=") } returns "https://web.meshconnect.com/x\r\n"
+        decodeToken("\tdG9rZW4=\n") shouldBeEqualTo "https://web.meshconnect.com/x"
+    }
+
+    @Test(expected = IllegalStateException::class)
+    fun `decodeToken should throw error when token is blank`() {
+        decodeToken(" \n")
+    }
+
     @Test(expected = IllegalStateException::class)
     fun `decodeToken should throw error when token is null`() {
         decodeToken(null)

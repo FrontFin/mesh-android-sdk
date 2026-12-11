@@ -14,8 +14,9 @@ data class LinkConfiguration(
      */
     val accessTokens: List<IntegrationAccessToken>? = null,
     /**
-     * When `true`, the WebView will load any URL regardless of origin.
-     * Intended for testing/debugging only — leave `false` (the default) in production.
+     * When `true`, any `https` page Link navigates to stays in the WebView instead of
+     * opening in the browser. Never applies to the Link URL from [token].
+     * Intended for testing only — leave `false` (the default) in production.
      */
     val disableDomainWhiteList: Boolean? = false,
     /**

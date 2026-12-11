@@ -44,12 +44,18 @@ val configuration = LinkConfiguration(
 )
 ```
 
+The link token must resolve to an `https` URL on a subdomain of `meshconnect.com` or `meshpay.com`, which is what Mesh issues. Any other URL is refused and the launch returns `LinkExit`. This also applies to debug builds: local and tunnel hosts such as `localhost` or `*.localcan.dev` are not accepted.
+
+Start Link only through `LaunchLink`. The configuration stays in memory and the Intent carries a one-time key, so an Intent built any other way, or one restored after the app's process was killed, ends the launch with `LinkExit` (see [`LinkExit`](#linkexit)).
+
+If you override `android:process` for `com.meshconnect.link.ui.LinkActivity`, set the same process on `com.meshconnect.link.ui.LinkSessionProvider`. If the provider is missing from the merged manifest, Link still works when it runs in the process that launches it, and Logcat (tag `MeshSDK`) says the provider was unreachable.
+
 #### Additional parameters (optional)
 
 | Parameter | Type | Description |
 |---|---|---|
 | `accessTokens` | `List<IntegrationAccessToken>?` | Previously obtained access tokens to pre-populate the flow. Useful in transfer flows where the source account is already authenticated. |
-| `disableDomainWhiteList` | `Boolean?` | Disables origin whitelisting in the WebView. By default it's enabled with the predefined [domains](link/src/main/java/com/meshconnect/link/utils/WhitelistedOrigins.kt). Intended for testing only. Link pages load only over HTTPS, and the SDK opens any other page in the browser. |
+| `disableDomainWhiteList` | `Boolean?` | Disables origin whitelisting in the WebView. By default it's enabled with the predefined [domains](link/src/main/java/com/meshconnect/link/utils/WhitelistedOrigins.kt). Intended for testing only. Link pages load only over HTTPS, and the SDK opens any other page in the browser. It never applies to the Link URL from the token (see above). If any other page ends up in Link, Link ends with `LinkExit("Link left the allowed pages (host: …)")`, naming the page's host. |
 | `language` | `String?` | BCP-47 language tag that overrides the UI locale (e.g. `"en"`, `"fr-FR"`). Pass `"system"` to use the device's current locale automatically. |
 | `displayFiatCurrency` | `String?` | ISO 4217 currency code shown as the fiat equivalent of crypto amounts (e.g. `"USD"`, `"EUR"`). |
 | `theme` | `LinkTheme?` | Colour theme of the Link UI. Accepts `LIGHT`, `DARK`, or `SYSTEM`. Pass `SYSTEM` to follow the device's setting. |
@@ -98,7 +104,12 @@ private fun onLinkSuccess(result: LinkSuccess) {
 
 #### `LinkExit`
 
-Returned when a user exits Link without completing the flow, or when an error occurs:
+Returned when a user exits Link without completing the flow, or when an error occurs.
+
+If Android kills your app's process while Link is open, Link can't be resumed: the link
+token is single-use. When your app comes back, the launch ends with
+`LinkExit(errorMessage = "Link session not found (session_restart_required)")`. Fetch a new link token from your
+backend and launch Link again if the user still needs it.
 
 ```kotlin
 private fun onLinkExit(result: LinkExit) {

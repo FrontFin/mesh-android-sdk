@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.4.12
+
+### Changed
+- Link opens only from a token on a subdomain of `meshconnect.com` or `meshpay.com`, and only through `LaunchLink`.
+- After process death, Link ends with `LinkExit("Link session not found (session_restart_required)")`.
+- A page outside the allowed domains that opens in Link ends it with `LinkExit("Link left the allowed pages (host: …)")`, naming the page's host.
+
+### Security
+- Security hardening of the Link WebView. We recommend all integrators upgrade.
+
 ## 3.4.11
 
 ### Security
