@@ -100,13 +100,10 @@ class WhitelistedOriginsTest {
     }
 
     @Test
-    fun `main frame allows whitelisted https pages and blank pages`() {
+    fun `main frame allows whitelisted https pages`() {
         listOf(
             "https://link.meshconnect.com/?token=abc",
             "https://www.coinbase.com/oauth/authorize",
-            "about:blank",
-            "ABOUT:BLANK",
-            "about:srcdoc",
         ).forEach { assertTrue("Expected allowed: $it", isAllowedMainFrameUrl(it, disableWhiteList = false)) }
     }
 
@@ -118,7 +115,9 @@ class WhitelistedOriginsTest {
             "data:text/html,<p>x</p>",
             "blob:https://link.meshconnect.com/1",
             "javascript:alert(1)",
+            "about:blank",
             "about:config",
+            "about:srcdoc",
             "https://robinhood.com@attacker.example/",
             "",
             null,

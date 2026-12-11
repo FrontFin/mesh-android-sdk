@@ -119,7 +119,7 @@ class LinkActivityMainFrameTest {
 
     @Test
     fun `the Link page and whitelisted pages stay`() {
-        listOf(linkUrl, "https://www.coinbase.com/oauth/authorize", "about:blank").forEach { page ->
+        listOf(linkUrl, "https://www.coinbase.com/oauth/authorize").forEach { page ->
             val activity = launch()
             val webView = activity.webView()
 
