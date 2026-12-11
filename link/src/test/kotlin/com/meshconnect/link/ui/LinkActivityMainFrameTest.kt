@@ -63,7 +63,7 @@ class LinkActivityMainFrameTest {
 
         assertTrue(activity.isFinishing)
         assertFalse(webView.isVisible)
-        assertEquals(LinkExit("Link left the allowed pages"), activity.result())
+        assertEquals(LinkExit("Link left the allowed pages (host: attacker.example)"), activity.result())
     }
 
     @Test
@@ -78,13 +78,18 @@ class LinkActivityMainFrameTest {
 
     @Test
     fun `cleartext and data documents end Link`() {
-        listOf("http://link.meshconnect.com/", "data:text/html,x").forEach { page ->
+        mapOf(
+            "http://link.meshconnect.com/" to "host: link.meshconnect.com",
+            "data:text/html,x" to "scheme: data",
+            "about:blank" to "scheme: about",
+        ).forEach { (page, reported) ->
             val activity = launch()
             val webView = activity.webView()
 
             webView.client().onPageStarted(webView, page, null)
 
-            assertTrue(page, activity.isFinishing)
+            assertTrue(page, waitUntil { activity.isFinishing })
+            assertEquals(LinkExit("Link left the allowed pages ($reported)"), activity.result())
         }
     }
 

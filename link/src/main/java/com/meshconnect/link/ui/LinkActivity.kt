@@ -377,7 +377,8 @@ internal class LinkActivity : AppCompatActivity() {
          * Ends Link when a document outside the allowed pages reaches the main
          * frame. The page is stopped and hidden at once, so it is never shown. The
          * result is set only after the messages Link already sent are handled, so
-         * the host gets Link's results so far, or [LEFT_ALLOWED_PAGES].
+         * the host gets Link's results so far, or [LEFT_ALLOWED_PAGES] with the
+         * page's host, so an integrator can report a login that needs whitelisting.
          */
         private fun enforceMainFrame(
             view: WebView?,
@@ -387,11 +388,13 @@ internal class LinkActivity : AppCompatActivity() {
             leftAllowedPages = true
             view?.stopLoading()
             view?.isVisible = false
-            // Only the host: the full URL can carry tokens.
-            val host = runCatching { url?.toUri()?.host }.getOrNull()
-            Log.w("MeshSDK", "Ended Link: the main frame left the allowed pages (host: $host)")
+            // Only the host, or the scheme for a page without one: the full URL can carry tokens.
+            val uri = runCatching { url?.toUri() }.getOrNull()
+            val page = uri?.host?.let { "host: $it" } ?: "scheme: ${uri?.scheme}"
+            val reason = "$LEFT_ALLOWED_PAGES ($page)"
+            Log.w("MeshSDK", "Ended Link: $reason")
             viewModel.afterPendingMessages {
-                setLinkResult(IllegalStateException(LEFT_ALLOWED_PAGES))
+                setLinkResult(IllegalStateException(reason))
                 super@LinkActivity.finish()
             }
         }
