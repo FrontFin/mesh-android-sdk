@@ -88,24 +88,9 @@ class LinkActivityMainFrameTest {
 
             webView.client().onPageStarted(webView, page, null)
 
-            assertTrue(page, waitUntil { activity.isFinishing })
+            assertTrue(page, activity.isFinishing)
             assertEquals(LinkExit("Link left the allowed pages ($reported)"), activity.result())
         }
-    }
-
-    @Test
-    fun `a Link result still being handled is returned, not lost`() {
-        val activity = launch()
-        val webView = activity.webView()
-        // The message is accepted but still parsing off the main thread: the main
-        // looper has not run since, so the payload is not stored yet.
-        sendFromLink(TRANSFER_ERROR)
-
-        webView.client().onPageStarted(webView, offDomainPage, null)
-
-        assertFalse(webView.isVisible)
-        assertTrue(waitUntil { activity.isFinishing })
-        assertEquals(LinkSuccess(listOf(TransferFinishedErrorPayload("declined"))), activity.result())
     }
 
     @Test

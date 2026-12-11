@@ -61,17 +61,6 @@ internal class LinkViewModel(
         }
     }
 
-    /**
-     * Runs [block] on the main thread once every message received so far has been
-     * handled. Messages take [mutex] in order, and it hands over first in, first out,
-     * so a payload still being parsed is in [payloads] by the time [block] runs.
-     */
-    fun afterPendingMessages(block: () -> Unit) {
-        viewModelScope.launch {
-            mutex.withLock { block() }
-        }
-    }
-
     class Factory : ViewModelProvider.Factory {
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             @Suppress("UNCHECKED_CAST")
