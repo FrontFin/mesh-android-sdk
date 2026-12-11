@@ -2,12 +2,12 @@ import com.meshconnect.link.utils.createURL
 import com.meshconnect.link.utils.decodeToken
 import com.meshconnect.link.utils.isHttpsScheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.net.MalformedURLException
 import java.net.URL
 import java.util.Base64
 
@@ -81,9 +81,18 @@ class CreateURLTest {
         assertEquals(URL("https://example.com?existing=1&a=2"), url)
     }
 
-    @Test(expected = MalformedURLException::class)
+    @Test
     fun `createURL should throw error on malformed url`() {
-        createURL("Dx")
+        val error = assertThrows(IllegalStateException::class.java) { createURL("Dx") }
+        assertEquals("Link URL is malformed", error.message)
+    }
+
+    @Test
+    fun `createURL should keep the token out of the error for a url with no scheme`() {
+        val token = base64("link.meshconnect.com/b2b-iframe?token=secret123")
+        val error = assertThrows(IllegalStateException::class.java) { createURL(decodeToken(token)) }
+        assertEquals("Link URL is malformed", error.message)
+        assertNull(error.cause)
     }
 
     @Test

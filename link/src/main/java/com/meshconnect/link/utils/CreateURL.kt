@@ -15,7 +15,9 @@ internal fun createURL(
             builder.appendQueryParameter(key, value)
         }
     }
-    val url = URL(builder.build().toString())
+    // The URL carries the Link token, so keep it out of the message, and drop the
+    // cause, whose message would repeat it (e.g. "no protocol: <url>").
+    val url = runCatching { URL(builder.build().toString()) }.getOrElse { error("Link URL is malformed") }
     // Link must never load over cleartext, so reject any other scheme.
     check(isHttpsScheme(url.protocol)) { "Link URL must use https" }
     return url
