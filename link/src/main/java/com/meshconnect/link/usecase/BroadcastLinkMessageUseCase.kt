@@ -18,15 +18,15 @@ internal object FilterLinkMessage {
     private val typesMap =
         mapOf(
             "brokerageAccountAccessToken" to "integrationConnected",
-            "delayedAuthentication" to "integrationConnected",
             "transferFinished" to "transferCompleted",
-            "loaded" to "pageLoaded",
+            "integrationConnected" to "integrationWasConnected",
+            "transferCompleted" to "transferWasCompleted",
         )
 
     private val types =
         listOf(
+            "pageLoaded",
             "integrationConnectionError",
-            "integrationConnected",
             "integrationSelected",
             "credentialsEntered",
             "transferStarted",
