@@ -19,19 +19,19 @@ internal object FilterLinkMessage {
         mapOf(
             "brokerageAccountAccessToken" to "integrationConnected",
             "transferFinished" to "transferCompleted",
-            "integrationConnected" to "integrationWasConnected",
-            "transferCompleted" to "transferWasCompleted",
         )
 
     private val types =
         listOf(
             "pageLoaded",
             "integrationConnectionError",
+            "integrationConnected",
             "integrationSelected",
             "credentialsEntered",
             "transferStarted",
             "transferExecuted",
             "transferInitiated",
+            "transferCompleted",
             "transferPreviewed",
             "transferPreviewError",
             "transferExecutionError",
