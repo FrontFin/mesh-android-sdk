@@ -25,13 +25,11 @@ internal object FilterLinkMessage {
         listOf(
             "pageLoaded",
             "integrationConnectionError",
-            "integrationConnected",
             "integrationSelected",
             "credentialsEntered",
             "transferStarted",
             "transferExecuted",
             "transferInitiated",
-            "transferCompleted",
             "transferPreviewed",
             "transferPreviewError",
             "transferExecutionError",
