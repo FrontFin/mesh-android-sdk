@@ -15,18 +15,22 @@ internal class BroadcastLinkMessageUseCase(
 }
 
 internal object FilterLinkMessage {
+    // Renames kept for backward compatibility. Hosts have long received these messages on
+    // LinkEvents as integrationConnected and transferCompleted, and may read their fields
+    // (accountTokens, txId, fromAddress, toAddress, ...). Removing a rename is a breaking change.
     private val typesMap =
         mapOf(
             "brokerageAccountAccessToken" to "integrationConnected",
-            "delayedAuthentication" to "integrationConnected",
             "transferFinished" to "transferCompleted",
-            "loaded" to "pageLoaded",
         )
 
+    // Don't add integrationConnected or transferCompleted here. Link sends its own funnel events
+    // with those names, and hosts already get both events from the renames in `typesMap`, so
+    // allowing them would deliver each event twice.
     private val types =
         listOf(
+            "pageLoaded",
             "integrationConnectionError",
-            "integrationConnected",
             "integrationSelected",
             "credentialsEntered",
             "transferStarted",

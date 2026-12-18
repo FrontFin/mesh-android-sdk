@@ -12,11 +12,13 @@ class FilterLinkMessageTest {
     @Test
     fun `filter link message`() {
         verifyTypeReplaced("brokerageAccountAccessToken", "integrationConnected")
-        verifyTypeReplaced("delayedAuthentication", "integrationConnected")
+        verifyTypeNotExist("delayedAuthentication")
         verifyTypeReplaced("transferFinished", "transferCompleted")
-        verifyTypeReplaced("loaded", "pageLoaded")
+        verifyTypeNotExist("loaded")
+        verifyTypeExists("pageLoaded")
+        verifyTypeNotExist("transferCompleted")
         verifyTypeExists("integrationConnectionError")
-        verifyTypeExists("integrationConnected")
+        verifyTypeNotExist("integrationConnected")
         verifyTypeExists("integrationSelected")
         verifyTypeExists("credentialsEntered")
         verifyTypeExists("transferStarted")

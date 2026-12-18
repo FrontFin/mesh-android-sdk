@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- `LinkEvents` now sends `pageLoaded` for each screen and `integrationConnected` only once.
+
 ## 3.4.12
 
 ### Changed
