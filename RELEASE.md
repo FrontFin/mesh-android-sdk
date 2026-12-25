@@ -2,7 +2,7 @@
 
 ## ✨ With Claude Code (recommended)
 
-1. Run `/bump-version` — bumps version according to [Semantic Versioning][semver] and prepends a new entry to `CHANGELOG.md`.
+1. Run `/bump-version` — bumps version according to [Semantic Versioning][semver] and writes short, human-readable release notes in `CHANGELOG.md` (renaming `## Unreleased` if there is one).
 2. Merge into `main`.
 3. The release workflow starts automatically. Optionally run [Release workflow][release-workflow] manually.
 4. Verify the new version appears on [Maven Central][maven-central].
