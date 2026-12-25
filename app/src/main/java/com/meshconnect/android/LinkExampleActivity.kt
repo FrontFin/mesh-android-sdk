@@ -1,5 +1,6 @@
 package com.meshconnect.android
 
+import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import android.webkit.WebView
@@ -52,6 +53,21 @@ class LinkExampleActivity : AppCompatActivity() {
         }
 
         binding.linkTokenInputText.requestFocus()
+
+        // Not after a recreation: the first instance already opened the link.
+        if (savedInstanceState == null) openFromLink(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openFromLink(intent)
+    }
+
+    /** Launches Link with the token of a `mesh-android://link?token=…` test link, if [intent] has one. */
+    private fun openFromLink(intent: Intent?) {
+        val token = TokenLinkActivity.linkToken(intent?.data) ?: return
+        logD("Opening Link from a mesh-android:// link")
+        linkLauncher.launch(LinkConfiguration(token, language = "en"))
     }
 
     // Register an Activity Result callback
