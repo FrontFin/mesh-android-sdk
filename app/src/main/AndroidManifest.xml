@@ -34,5 +34,20 @@
                 <data android:scheme="meshexample" />
             </intent-filter>
         </activity>
+
+        <!-- Test deep link: mesh-android://link?token=<link token>, sent by
+             mesh-link-token-cli as the android app. -->
+        <activity
+            android:name=".TokenLinkActivity"
+            android:exported="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="mesh-android" android:host="link" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>
