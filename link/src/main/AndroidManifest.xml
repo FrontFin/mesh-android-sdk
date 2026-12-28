@@ -2,6 +2,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!--
+        Camera for KYC document and selfie capture in Link. Asked at runtime only
+        when Link requests it. Not required, so devices without a camera can still
+        install the host app.
+    -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <application>
         <!--
@@ -25,6 +32,17 @@
             android:name="com.meshconnect.link.ui.LinkSessionProvider"
             android:authorities="${applicationId}.meshlink.session"
             android:exported="false" />
+
+        <!-- Gives the camera app a place to save a photo Link asked to take. Not exported. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.meshlink.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/mesh_link_file_paths" />
+        </provider>
     </application>
 
     <queries>

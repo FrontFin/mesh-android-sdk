@@ -1,9 +1,11 @@
 package com.meshconnect.link.ui
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
@@ -12,6 +14,8 @@ import android.os.Message
 import android.util.Log
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.webkit.PermissionRequest
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -19,6 +23,8 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -33,8 +39,10 @@ import com.meshconnect.link.databinding.LinkActivityBinding
 import com.meshconnect.link.entity.LinkConfiguration
 import com.meshconnect.link.entity.LinkEvent
 import com.meshconnect.link.utils.THEME_DARK
+import com.meshconnect.link.utils.acceptsImages
 import com.meshconnect.link.utils.alertDialog
 import com.meshconnect.link.utils.buildOnLoadedScript
+import com.meshconnect.link.utils.cameraResourcesToGrant
 import com.meshconnect.link.utils.createURL
 import com.meshconnect.link.utils.decodeToken
 import com.meshconnect.link.utils.getParcelable
@@ -55,6 +63,7 @@ import com.meshconnect.link.utils.showToast
 import com.meshconnect.link.utils.viewBinding
 import com.meshconnect.link.utils.viewModel
 import com.meshconnect.link.utils.windowInsetsController
+import java.io.File
 import java.net.URL
 
 internal class LinkActivity : AppCompatActivity() {
@@ -93,6 +102,29 @@ internal class LinkActivity : AppCompatActivity() {
 
     // The configuration from getLinkIntent, set once onCreate has taken it.
     private var config: LinkConfiguration? = null
+
+    // KYC capture: the pending <input type="file"> callback, the photo the camera
+    // is writing to, and what to do once the CAMERA permission prompt is answered.
+    private var fileCallback: ValueCallback<Array<Uri>>? = null
+    private var captureUri: Uri? = null
+    private var onCameraPermission: ((Boolean) -> Unit)? = null
+
+    private val cameraPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            onCameraPermission?.also { onCameraPermission = null }?.invoke(granted)
+        }
+
+    private val takePictureLauncher =
+        registerForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
+            val uri = captureUri?.takeIf { saved }
+            captureUri = null
+            deliverFiles(uri?.let { arrayOf(it) })
+        }
+
+    private val filePickerLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            deliverFiles(WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data))
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -242,6 +274,61 @@ internal class LinkActivity : AppCompatActivity() {
     override fun finish() {
         setLinkResult(viewModel.error)
         super.finish()
+    }
+
+    override fun onDestroy() {
+        // A WebView callback left unanswered blocks every later file input.
+        deliverFiles(null)
+        if (isFinishing) captureDir().deleteRecursively()
+        super.onDestroy()
+    }
+
+    /** Runs [action] with whether the app holds CAMERA, asking the user first if needed. */
+    private fun withCameraPermission(action: (Boolean) -> Unit) {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            action(true)
+        } else {
+            // A newer request replaces an unanswered one; answer the old one with "no".
+            onCameraPermission?.invoke(false)
+            onCameraPermission = action
+            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+        }
+    }
+
+    private fun deliverFiles(uris: Array<Uri>?) {
+        fileCallback?.onReceiveValue(uris)
+        fileCallback = null
+    }
+
+    private fun captureDir() = File(cacheDir, "mesh_link_capture")
+
+    private fun takePicture() {
+        try {
+            val dir = captureDir().apply { mkdirs() }
+            val file = File.createTempFile("kyc_", ".jpg", dir)
+            val uri = FileProvider.getUriForFile(this, "$packageName.meshlink.fileprovider", file)
+            captureUri = uri
+            takePictureLauncher.launch(uri)
+        } catch (e: java.io.IOException) {
+            // The photo file could not be created.
+            Log.w("MeshSDK", "Could not open the camera", e)
+            captureUri = null
+            deliverFiles(null)
+        } catch (e: ActivityNotFoundException) {
+            // No camera app on the device.
+            Log.w("MeshSDK", "Could not open the camera", e)
+            captureUri = null
+            deliverFiles(null)
+        }
+    }
+
+    private fun openFilePicker(params: WebChromeClient.FileChooserParams) {
+        try {
+            filePickerLauncher.launch(params.createIntent())
+        } catch (_: ActivityNotFoundException) {
+            deliverFiles(null)
+            showToast(R.string.not_able_to_perform)
+        }
     }
 
     /** [LinkSuccess] with the payloads Link sent, if any; otherwise [LinkExit] with [error]. */
@@ -474,6 +561,38 @@ internal class LinkActivity : AppCompatActivity() {
                 return true
             }
             return false
+        }
+
+        // getUserMedia({ video }) from Link (KYC live capture). Only the camera,
+        // only for the Link origin; the app must also hold CAMERA.
+        override fun onPermissionRequest(request: PermissionRequest) {
+            val resources = cameraResourcesToGrant(request.origin?.toString(), linkOrigin, request.resources)
+            if (resources.isEmpty()) {
+                request.deny()
+                return
+            }
+            withCameraPermission { granted -> if (granted) request.grant(resources) else request.deny() }
+        }
+
+        // <input type="file">: ID and selfie uploads. With `capture` and an image
+        // accept type the camera opens directly, as in a mobile browser; otherwise
+        // the system picker. Without this override WebView ignores the tap.
+        override fun onShowFileChooser(
+            webView: WebView?,
+            filePathCallback: ValueCallback<Array<Uri>>?,
+            fileChooserParams: FileChooserParams?,
+        ): Boolean {
+            if (filePathCallback == null || fileChooserParams == null) return false
+            deliverFiles(null)
+            fileCallback = filePathCallback
+            if (fileChooserParams.isCaptureEnabled && acceptsImages(fileChooserParams.acceptTypes)) {
+                // Declaring CAMERA in the manifest means the camera app can only be
+                // opened once it is granted. If it is refused, fall back to the picker.
+                withCameraPermission { granted -> if (granted) takePicture() else openFilePicker(fileChooserParams) }
+            } else {
+                openFilePicker(fileChooserParams)
+            }
+            return true
         }
     }
 
